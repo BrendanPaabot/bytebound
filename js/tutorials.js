@@ -2470,6 +2470,7 @@
   // --- Automatic First-Visit Context Detection ---
   function maybeTriggerContextualTutorial() {
     if (!isAppReadyWithProfile() || state.pendingBattleReplay) return;
+    if (window.ByteboundIcons?.isOpen?.() || window.ByteboundRank?.isOpen?.()) return;
     const gameSeq = state.sequence?.kind === 'game' ? state.sequence : null;
     const takeGameSeq = (id) => {
       if (!gameSeq?.pending?.has(id)) return false;

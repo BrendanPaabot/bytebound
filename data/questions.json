@@ -40,7 +40,7 @@
       ],
       "answer": 2,
       "explain": "HTTP (and its secure form, HTTPS) carries requests and responses between browsers and web servers.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Programming",
@@ -348,7 +348,7 @@
       ],
       "answer": 0,
       "explain": "Long, unique passphrases resist guessing and dictionary attacks. A password manager lets you use a different one for every account.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Networking & Security",
@@ -362,7 +362,7 @@
       ],
       "answer": 2,
       "explain": "Phishing uses deceptive emails, texts, or websites to steal login details or personal data.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Networking & Security",
@@ -376,7 +376,7 @@
       ],
       "answer": 2,
       "explain": "It requires something besides your password, such as a code from your phone or a hardware security key.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Programming",
@@ -768,7 +768,7 @@
       ],
       "answer": 2,
       "explain": "In binary addressing, 2^10 equals 1024 bytes.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Computer Systems",
@@ -978,7 +978,7 @@
       ],
       "answer": 0,
       "explain": "Unpatched software often contains publicly known security flaws that automated exploits target.",
-      "year": 1
+      "year": 3
     },
     {
       "category": "Programming",
@@ -1006,7 +1006,7 @@
       ],
       "answer": 1,
       "explain": "Zero-based arrays start counting indices at 0, so the first element is at index 0.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Programming",
@@ -1132,7 +1132,7 @@
       ],
       "answer": 1,
       "explain": "A conjunction (P AND Q) is True only when both P and Q are True.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1146,7 +1146,7 @@
       ],
       "answer": 2,
       "explain": "Negation (¬P) reverses the truth value of a proposition.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1160,7 +1160,7 @@
       ],
       "answer": 2,
       "explain": "An inclusive disjunction (P ∨ Q) is False only when every operand is False.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1174,7 +1174,7 @@
       ],
       "answer": 1,
       "explain": "The negation of proposition P states simply that P is not the case (\"Today is not Monday\").",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1188,7 +1188,7 @@
       ],
       "answer": 1,
       "explain": "The intersection A ∩ B contains only elements common to both sets, which is {3}.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1202,7 +1202,7 @@
       ],
       "answer": 2,
       "explain": "Set union combines all distinct elements from both sets without duplicates: {a, b, c}.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1216,7 +1216,7 @@
       ],
       "answer": 1,
       "explain": "Cardinality measures the number of distinct elements in a set, and S has 5 elements.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1230,7 +1230,7 @@
       ],
       "answer": 2,
       "explain": "The symbol ∅ (or {}) represents the empty set.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1244,7 +1244,7 @@
       ],
       "answer": 1,
       "explain": "An AND gate outputs 1 exclusively when every input equals 1.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1258,7 +1258,7 @@
       ],
       "answer": 2,
       "explain": "Exclusive OR (XOR) outputs 1 when inputs differ (0 and 1, or 1 and 0).",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1272,7 +1272,7 @@
       ],
       "answer": 2,
       "explain": "By the identity law for Boolean OR, adding 0 leaves A unchanged: A + 0 = A.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -1286,7 +1286,7 @@
       ],
       "answer": 2,
       "explain": "By the domination (annihilation) law, anything ANDed with 0 always equals 0.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -3094,7 +3094,7 @@
       ],
       "answer": 1,
       "explain": "An implication P → Q is violated (False) solely when a True hypothesis fails to produce a True conclusion.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -3108,7 +3108,7 @@
       ],
       "answer": 1,
       "explain": "A tautology is always True across every row of its truth table (e.g., P ∨ ¬P).",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -3122,7 +3122,7 @@
       ],
       "answer": 2,
       "explain": "The contrapositive reverses and negates both sides (¬Q → ¬P) and always shares the same truth value as P → Q.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -3136,7 +3136,7 @@
       ],
       "answer": 1,
       "explain": "P ↔ Q (\"if and only if\") holds whenever P and Q are both True or both False.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -3150,7 +3150,7 @@
       ],
       "answer": 2,
       "explain": "A set of size n has 2^n subsets; for n = 4, 2^4 = 16 subsets (including ∅ and S itself).",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -3164,7 +3164,7 @@
       ],
       "answer": 1,
       "explain": "Cartesian product size is |A| × |B| = 2 × 3 = 6 ordered pairs.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -3206,7 +3206,7 @@
       ],
       "answer": 1,
       "explain": "De Morgan’s Law flips the operator when distributing negation: ¬(A · B) = ¬A + ¬B.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -3220,7 +3220,7 @@
       ],
       "answer": 1,
       "explain": "Both NAND and NOR are universal gates capable of building any Boolean logic circuit.",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -5056,7 +5056,7 @@
       ],
       "answer": 1,
       "explain": "By Modus Tollens, if P guarantees Q and Q failed (¬Q), then P must be False (¬P).",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",
@@ -5070,7 +5070,7 @@
       ],
       "answer": 1,
       "explain": "By De Morgan’s Law for quantifiers, disproving a universal claim only requires one counterexample: ∃x ¬P(x).",
-      "year": 1
+      "year": 2
     },
     {
       "category": "Discrete Mathematics",

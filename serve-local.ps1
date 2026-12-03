@@ -650,6 +650,80 @@ try {
         continue
       }
 
+      if ($relativePath -like 'api/runs/*' -and $context.Request.HttpMethod -eq 'POST') {
+        $reader = New-Object IO.StreamReader($context.Request.InputStream, [Text.Encoding]::UTF8)
+        $rawBody = $reader.ReadToEnd()
+        $reader.Close()
+        $body = @{}
+        if (-not [string]::IsNullOrWhiteSpace($rawBody)) {
+          try {
+            $body = Convert-PsObjToHashtable ($rawBody | ConvertFrom-Json)
+          } catch {
+            Send-JsonResponse $context.Response 400 @{ ok = $false; code = 'INVALID_JSON'; error = 'Invalid run payload.' }
+            continue
+          }
+        }
+        $token = [string]$body.sessionToken
+        $userObj = Resolve-AuthSession $token
+        if ($null -eq $userObj) {
+          Send-JsonResponse $context.Response 401 @{ ok = $false; code = 'SESSION_INVALID'; error = 'Please log in again to sync player runs.' }
+          continue
+        }
+        if (-not $userObj.ContainsKey('player_runs') -or -not ($userObj.player_runs -is [System.Collections.IDictionary])) {
+          $userObj.player_runs = @{ activeId = $null; saves = @() }
+        }
+        $runStore = $userObj.player_runs
+        $existingSaves = if ($runStore.ContainsKey('saves') -and $null -ne $runStore.saves) { @($runStore.saves) } else { @() }
+
+        if ($relativePath -eq 'api/runs/list') {
+          Send-JsonResponse $context.Response 200 @{
+            ok = $true
+            activeId = if ($runStore.ContainsKey('activeId')) { $runStore.activeId } else { $null }
+            saves = @($existingSaves | Select-Object -First 12)
+          }
+          continue
+        }
+
+        if ($relativePath -eq 'api/runs/save') {
+          $runId = [string]$body.runId
+          $snap = $body.snapshot
+          if ([string]::IsNullOrWhiteSpace($runId) -or $null -eq $snap -or -not ($snap -is [System.Collections.IDictionary])) {
+            Send-JsonResponse $context.Response 400 @{ ok = $false; code = 'RUN_SAVE_INVALID'; error = 'Invalid run snapshot.' }
+            continue
+          }
+          $runId = $runId.Trim()
+          $isActive = if ($body.ContainsKey('isActive')) { [bool]$body.isActive } else { $true }
+          $filtered = @($existingSaves | Where-Object { $null -ne $_ -and [string]$_.id -ne $runId })
+          $nextSaves = @($snap) + $filtered
+          if ($nextSaves.Count -gt 12) {
+            $nextSaves = @($nextSaves | Select-Object -First 12)
+          }
+          $runStore.saves = $nextSaves
+          if ($isActive) { $runStore.activeId = $runId }
+          $userObj.updated_at = [DateTimeOffset]::UtcNow.ToString('o')
+          Save-AuthStore
+          Send-JsonResponse $context.Response 200 @{ ok = $true; activeId = $runStore.activeId; count = $nextSaves.Count }
+          continue
+        }
+
+        if ($relativePath -eq 'api/runs/delete') {
+          $runId = if ($null -ne $body.runId) { ([string]$body.runId).Trim() } else { '' }
+          if ($runId -eq '*') {
+            $runStore.saves = @()
+            $runStore.activeId = $null
+          } elseif (-not [string]::IsNullOrWhiteSpace($runId)) {
+            $runStore.saves = @($existingSaves | Where-Object { $null -ne $_ -and [string]$_.id -ne $runId })
+            if ([string]$runStore.activeId -eq $runId) { $runStore.activeId = $null }
+          }
+          Save-AuthStore
+          Send-JsonResponse $context.Response 200 @{ ok = $true; activeId = $runStore.activeId }
+          continue
+        }
+
+        Send-JsonResponse $context.Response 404 @{ ok = $false; error = 'Unknown run API endpoint.' }
+        continue
+      }
+
       if ($relativePath -like 'api/auth/*' -and $context.Request.HttpMethod -eq 'POST') {
         $clientIp = Get-ClientIpKey $context.Request
         $reader = New-Object IO.StreamReader($context.Request.InputStream, [Text.Encoding]::UTF8)
@@ -854,6 +928,7 @@ try {
           $userObj.skill_progress = @{}
           $userObj.review_store = @{}
           $userObj.achievements = @{}
+          $userObj.player_runs = @{ activeId = $null; saves = @() }
           $userObj.updated_at = $nowIso
           $uKey = [string]$userObj.username_key
           if ($uKey -and $script:mpPvpLeaderboard.ContainsKey($uKey)) {
@@ -1709,6 +1784,9 @@ try {
             clientId = $p.clientId
             username = $p.username
             avatar = $p.avatar
+            frameId = [string]$p.frameId
+            titleId = [string]$p.titleId
+            rankId = [string]$p.rankId
             status = $p.status
             roomCode = $p.roomCode
             ageMs = [Math]::Max(0, $nowMs - [int64]$p.lastSeenMs)
@@ -1724,6 +1802,9 @@ try {
               hostClientId = $r.host.clientId
               hostName = $r.host.username
               hostAvatar = $r.host.avatar
+              hostFrameId = [string]$r.host.frameId
+              hostTitleId = [string]$r.host.titleId
+              hostRankId = [string]$r.host.rankId
               arenaId = $r.arenaId
               arenaName = $r.arenaName
               category = $r.category
@@ -1793,6 +1874,10 @@ try {
         if (-not $script:mpPvpLeaderboard.ContainsKey($pKey)) {
           $script:mpPvpLeaderboard[$pKey] = @{
             player_name = $pName
+            icon_id = [string]$b.iconId
+            frame_id = [string]$b.frameId
+            title_id = [string]$b.titleId
+            rank_id = [string]$b.rankId
             rating = 1000
             wins = 0
             losses = 0
@@ -1808,6 +1893,10 @@ try {
           }
         }
         $rec = $script:mpPvpLeaderboard[$pKey]
+        if ($b.ContainsKey('iconId') -and -not [string]::IsNullOrWhiteSpace([string]$b.iconId)) { $rec.icon_id = [string]$b.iconId }
+        if ($b.ContainsKey('frameId')) { $rec.frame_id = [string]$b.frameId }
+        if ($b.ContainsKey('titleId')) { $rec.title_id = [string]$b.titleId }
+        if ($b.ContainsKey('rankId') -and -not [string]::IsNullOrWhiteSpace([string]$b.rankId)) { $rec.rank_id = [string]$b.rankId }
         if ($rec.last_match_id -ne $mId) {
           $delta = if ($outcome -eq 'won') { 25 } elseif ($outcome -eq 'draw') { 5 } else { -15 }
           $rec.player_name = $pName
@@ -1853,6 +1942,9 @@ try {
             clientId = $cid
             username = [string]$payload.username
             avatar = [string]$payload.avatar
+            frameId = if ($payload.ContainsKey('frameId')) { [string]$payload.frameId } else { '' }
+            titleId = if ($payload.ContainsKey('titleId')) { [string]$payload.titleId } else { '' }
+            rankId = if ($payload.ContainsKey('rankId')) { [string]$payload.rankId } else { '' }
             status = [string]$payload.status
             roomCode = $payload.roomCode
             lastSeenMs = $nowMs
@@ -1893,6 +1985,9 @@ try {
               clientId = $cid
               username = [string]$payload.username
               avatar = [string]$payload.avatar
+              frameId = if ($payload.ContainsKey('frameId')) { [string]$payload.frameId } else { '' }
+              titleId = if ($payload.ContainsKey('titleId')) { [string]$payload.titleId } else { '' }
+              rankId = if ($payload.ContainsKey('rankId')) { [string]$payload.rankId } else { '' }
               ready = $false
               connected = $true
             }
@@ -1947,6 +2042,9 @@ try {
             clientId = $cid
             username = [string]$payload.username
             avatar = [string]$payload.avatar
+            frameId = if ($payload.ContainsKey('frameId')) { [string]$payload.frameId } else { '' }
+            titleId = if ($payload.ContainsKey('titleId')) { [string]$payload.titleId } else { '' }
+            rankId = if ($payload.ContainsKey('rankId')) { [string]$payload.rankId } else { '' }
             ready = $false
             connected = $true
           }

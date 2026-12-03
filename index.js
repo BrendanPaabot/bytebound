@@ -176,6 +176,15 @@ async function supabaseRequest(path, options = {}) {
   const fetchOpts = { ...options }
   delete fetchOpts.noRetry
   delete fetchOpts.maxRetries
+  if (
+    fetchOpts.body &&
+    typeof fetchOpts.body === 'object' &&
+    !(typeof FormData !== 'undefined' && fetchOpts.body instanceof FormData) &&
+    !(typeof Blob !== 'undefined' && fetchOpts.body instanceof Blob) &&
+    !(typeof URLSearchParams !== 'undefined' && fetchOpts.body instanceof URLSearchParams)
+  ) {
+    fetchOpts.body = JSON.stringify(fetchOpts.body)
+  }
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const response = await fetch(`${credentials.url}/rest/v1/${path}`, {
@@ -289,13 +298,20 @@ function upsertWeeklyArcadeEntry(record, playerName) {
   const { weekKey } = getLeaderboardWeekInfo()
   const map = readWeeklyLeaderboardMap(ARCADE_WEEKLY_STORAGE_PREFIX, weekKey)
   const existing = map[key]
-  const titleId = window.ByteboundQuests?.getEquippedTitleId?.() || existing?.title_id || ''
+  const titleId = window.ByteboundQuests?.getEquippedTitleId?.() || ''
+  const iconId = window.ByteboundIcons?.getEquippedIconId?.() || existing?.icon_id || ''
+  const liveFrame = window.ByteboundIcons?.getEquippedFrameId?.()
+  const frameId = liveFrame !== undefined ? liveFrame : (existing?.frame_id || '')
+  const rankId = window.ByteboundRank?.getCurrentRankId?.() || existing?.rank_id || ''
   if (!existing || (record.score || 0) >= (existing.score || 0)) {
     map[key] = {
       id: existing?.id || 0,
       run_id: leaderboardRunId,
       player_name: playerName,
+      icon_id: iconId,
+      frame_id: frameId,
       title_id: titleId,
+      rank_id: rankId,
       kills: record.kills,
       correct_answers: record.correctAnswers,
       total_answers: record.totalAnswers,
@@ -303,8 +319,11 @@ function upsertWeeklyArcadeEntry(record, playerName) {
       score: record.score,
       submitted_at: new Date().toISOString(),
     }
-  } else if (titleId !== existing.title_id) {
-    existing.title_id = titleId
+  } else {
+    if (titleId !== existing.title_id) existing.title_id = titleId
+    if (iconId !== existing.icon_id) existing.icon_id = iconId
+    if (frameId !== existing.frame_id) existing.frame_id = frameId
+    if (rankId !== existing.rank_id) existing.rank_id = rankId
   }
   writeWeeklyLeaderboardMap(ARCADE_WEEKLY_STORAGE_PREFIX, weekKey, map)
 }
@@ -317,18 +336,154 @@ function notifyLeaderboardTopRank() {
   window.ByteboundQuests?.onLeaderboardRankChecked?.({ arcadeRank, pvpRank })
 }
 
-function syncPlayerTitleUi() {
-  const titleId = window.ByteboundQuests?.getEquippedTitleId?.() || ''
-  const slot = document.getElementById('playerTitleSlot')
-  if (slot) {
-    if (titleId && window.ByteboundQuests?.renderTitleBadgeHtml) {
-      slot.innerHTML = window.ByteboundQuests.renderTitleBadgeHtml(titleId, { compact: true })
-      slot.hidden = false
-    } else {
-      slot.innerHTML = ''
-      slot.hidden = true
+let publicBadgesRpcAvailable = true
+
+function mergeBadgeFieldsIntoEntry(entry, badge) {
+  if (!entry || !badge) return
+  if (badge.icon_id) {
+    entry.icon_id = badge.icon_id
+    window.ByteboundIcons?.rememberPlayerIcon?.(entry.player_name, badge.icon_id)
+  }
+  if (badge.frame_id) {
+    entry.frame_id = badge.frame_id
+    window.ByteboundIcons?.rememberPlayerFrame?.(entry.player_name, badge.frame_id)
+  }
+  if (badge.title_id) {
+    entry.title_id = badge.title_id
+    window.ByteboundQuests?.rememberPlayerTitle?.(entry.player_name, badge.title_id)
+  }
+  if (badge.rank_id) {
+    entry.rank_id = badge.rank_id
+    window.ByteboundRank?.rememberPlayerRank?.(entry.player_name, badge.rank_id)
+  }
+}
+
+async function hydrateLeaderboardPlayerBadges(entries) {
+  if (!Array.isArray(entries) || !entries.length) return
+  const activeKey = String(activePlayerName || '').trim().toLowerCase()
+  const activeIcon = window.ByteboundIcons?.getEquippedIconId?.() || ''
+  const activeFrame = window.ByteboundIcons?.getEquippedFrameId?.() ?? ''
+  const activeTitle = window.ByteboundQuests?.getEquippedTitleId?.() || ''
+  const activeRank = window.ByteboundRank?.getCurrentRankId?.() || ''
+  const namesToFetch = []
+
+  for (const entry of entries) {
+    const key = String(entry?.player_name || '').trim().toLowerCase()
+    if (!key) continue
+    if (activeKey && key === activeKey) {
+      entry.icon_id = activeIcon || entry.icon_id || ''
+      entry.frame_id = activeFrame
+      entry.title_id = activeTitle
+      entry.rank_id = activeRank || entry.rank_id || ''
+      continue
+    }
+    if (!entry.icon_id) {
+      const cachedIcon = window.ByteboundIcons?.getPlayerIcon?.(entry.player_name) || ''
+      if (cachedIcon) entry.icon_id = cachedIcon
+    }
+    if (!entry.frame_id) {
+      const cachedFrame = window.ByteboundIcons?.getPlayerFrame?.(entry.player_name) || ''
+      if (cachedFrame) entry.frame_id = cachedFrame
+    }
+    if (!entry.title_id) {
+      const cachedTitle = window.ByteboundQuests?.getPlayerTitle?.(entry.player_name) || ''
+      if (cachedTitle) entry.title_id = cachedTitle
+    }
+    if (!entry.rank_id) {
+      const cachedRank = window.ByteboundRank?.getPlayerRankId?.(entry.player_name) || ''
+      if (cachedRank) entry.rank_id = cachedRank
+    }
+    if (!entry.icon_id || !entry.frame_id || !entry.rank_id || !entry.title_id) {
+      namesToFetch.push(entry.player_name)
     }
   }
+
+  if (!namesToFetch.length || !supabaseCredentials() || !publicBadgesRpcAvailable) return
+  try {
+    const response = await Promise.race([
+      supabaseRequest('rpc/get_public_player_badges', {
+        method: 'POST',
+        noRetry: true,
+        body: JSON.stringify({ p_names: [...new Set(namesToFetch)].slice(0, 50) }),
+      }),
+      new Promise((_, reject) => window.setTimeout(() => reject(new Error('Badge hydration timeout')), 2000)),
+    ])
+    const rows = await response.json()
+    if (!Array.isArray(rows)) return
+    const byKey = new Map(rows.map((r) => [String(r?.username_key || '').trim().toLowerCase(), r]))
+    for (const entry of entries) {
+      const key = String(entry?.player_name || '').trim().toLowerCase()
+      if (!key || (activeKey && key === activeKey)) continue
+      const badge = byKey.get(key)
+      if (badge) mergeBadgeFieldsIntoEntry(entry, badge)
+    }
+  } catch (error) {
+    const msg = String(error?.message || '')
+    if (msg.includes('PGRST202') || msg.includes('404') || msg.includes('get_public_player_badges')) {
+      publicBadgesRpcAvailable = false
+    }
+  }
+}
+
+function syncLeaderboardPlayerCosmetics({ rerender = true } = {}) {
+  const activeKey = String(activePlayerName || '').trim().toLowerCase()
+  if (!activeKey) return
+  const iconId = window.ByteboundIcons?.getEquippedIconId?.() || ''
+  const frameId = window.ByteboundIcons?.getEquippedFrameId?.() ?? ''
+  const titleId = window.ByteboundQuests?.getEquippedTitleId?.() || ''
+  const rankId = window.ByteboundRank?.getCurrentRankId?.() || ''
+
+  const patchList = (list) => {
+    for (const entry of list) {
+      if (String(entry?.player_name || '').trim().toLowerCase() !== activeKey) continue
+      entry.icon_id = iconId
+      entry.frame_id = frameId
+      entry.title_id = titleId
+      entry.rank_id = rankId
+    }
+  }
+  patchList(leaderboardEntries)
+  patchList(pvpLeaderboardEntries)
+
+  try {
+    const { weekKey } = getLeaderboardWeekInfo()
+    const arcadeMap = readWeeklyLeaderboardMap(ARCADE_WEEKLY_STORAGE_PREFIX, weekKey)
+    if (arcadeMap[activeKey]) {
+      arcadeMap[activeKey].icon_id = iconId
+      arcadeMap[activeKey].frame_id = frameId
+      arcadeMap[activeKey].title_id = titleId
+      arcadeMap[activeKey].rank_id = rankId
+      writeWeeklyLeaderboardMap(ARCADE_WEEKLY_STORAGE_PREFIX, weekKey, arcadeMap)
+    }
+    const pvpCareer = readLocalPvpLeaderboardMap()
+    if (pvpCareer[activeKey]) {
+      pvpCareer[activeKey].icon_id = iconId
+      pvpCareer[activeKey].frame_id = frameId
+      pvpCareer[activeKey].title_id = titleId
+      pvpCareer[activeKey].rank_id = rankId
+      localStorage.setItem(PVP_LEADERBOARD_STORAGE_KEY, JSON.stringify(pvpCareer))
+    }
+    const pvpWeekly = readWeeklyLeaderboardMap(PVP_WEEKLY_STORAGE_PREFIX, weekKey)
+    if (pvpWeekly[activeKey]) {
+      pvpWeekly[activeKey].icon_id = iconId
+      pvpWeekly[activeKey].frame_id = frameId
+      pvpWeekly[activeKey].title_id = titleId
+      pvpWeekly[activeKey].rank_id = rankId
+      writeWeeklyLeaderboardMap(PVP_WEEKLY_STORAGE_PREFIX, weekKey, pvpWeekly)
+    }
+  } catch {}
+
+  if (rerender && dashboardView === 'leaderboards' && !playViewActive) {
+    renderDashboard()
+  }
+}
+window.syncLeaderboardPlayerCosmetics = syncLeaderboardPlayerCosmetics
+
+function syncPlayerTitleUi() {
+  window.ByteboundIcons?.evaluateUnlocks?.({ silent: true })
+  window.ByteboundIcons?.syncBadgeUi?.()
+  window.ByteboundIcons?.refreshModal?.()
+  syncLeaderboardPlayerCosmetics({ rerender: false })
 }
 window.syncPlayerTitleUi = syncPlayerTitleUi
 
@@ -389,7 +544,18 @@ async function loadLeaderboard(options = {}) {
         ((entry.score || 0) === (existing.score || 0) && (entry.correct_answers || 0) > (existing.correct_answers || 0)) ||
         ((entry.score || 0) === (existing.score || 0) && (entry.kills || 0) > (existing.kills || 0))
       ) {
-        bestEntryByPlayer.set(key, entry)
+        bestEntryByPlayer.set(key, {
+          ...entry,
+          icon_id: entry.icon_id || existing?.icon_id || '',
+          frame_id: entry.frame_id || existing?.frame_id || '',
+          title_id: entry.title_id || existing?.title_id || '',
+          rank_id: entry.rank_id || existing?.rank_id || '',
+        })
+      } else if (existing) {
+        if (!existing.icon_id && entry.icon_id) existing.icon_id = entry.icon_id
+        if (!existing.frame_id && entry.frame_id) existing.frame_id = entry.frame_id
+        if (!existing.title_id && entry.title_id) existing.title_id = entry.title_id
+        if (!existing.rank_id && entry.rank_id) existing.rank_id = entry.rank_id
       }
     }
 
@@ -401,12 +567,16 @@ async function loadLeaderboard(options = {}) {
     if (localRecord && activePlayerName) {
       const activeKey = activePlayerName.trim().toLowerCase()
       const existing = bestEntryByPlayer.get(activeKey)
+      const liveFrame = window.ByteboundIcons?.getEquippedFrameId?.()
       if (!existing || localRecord.score >= (existing.score || 0)) {
         bestEntryByPlayer.set(activeKey, {
           id: existing?.id || 0,
           run_id: leaderboardRunId,
           player_name: activePlayerName,
-          title_id: window.ByteboundQuests?.getEquippedTitleId?.() || existing?.title_id || '',
+          icon_id: window.ByteboundIcons?.getEquippedIconId?.() || existing?.icon_id || '',
+          frame_id: liveFrame !== undefined ? liveFrame : (existing?.frame_id || ''),
+          title_id: window.ByteboundQuests?.getEquippedTitleId?.() || '',
+          rank_id: window.ByteboundRank?.getCurrentRankId?.() || existing?.rank_id || '',
           kills: localRecord.kills,
           correct_answers: localRecord.correctAnswers,
           total_answers: localRecord.totalAnswers,
@@ -414,6 +584,11 @@ async function loadLeaderboard(options = {}) {
           score: localRecord.score,
           submitted_at: new Date().toISOString(),
         })
+      } else if (existing) {
+        existing.icon_id = window.ByteboundIcons?.getEquippedIconId?.() || existing.icon_id || ''
+        existing.frame_id = liveFrame !== undefined ? liveFrame : (existing.frame_id || '')
+        existing.title_id = window.ByteboundQuests?.getEquippedTitleId?.() || ''
+        existing.rank_id = window.ByteboundRank?.getCurrentRankId?.() || existing.rank_id || ''
       }
     }
 
@@ -424,6 +599,9 @@ async function loadLeaderboard(options = {}) {
         (b.kills || 0) - (a.kills || 0)
       )
       .slice(0, 20)
+
+    await hydrateLeaderboardPlayerBadges(filteredEntries)
+    if (requestId !== leaderboardRequestId) return
 
     leaderboardEntries = filteredEntries
     lastLeaderboardFetchAt = Date.now()
@@ -442,7 +620,10 @@ async function loadLeaderboard(options = {}) {
         id: 0,
         run_id: leaderboardRunId,
         player_name: activePlayerName,
+        icon_id: window.ByteboundIcons?.getEquippedIconId?.() || '',
+        frame_id: window.ByteboundIcons?.getEquippedFrameId?.() ?? '',
         title_id: window.ByteboundQuests?.getEquippedTitleId?.() || '',
+        rank_id: window.ByteboundRank?.getCurrentRankId?.() || '',
         kills: localRecord.kills,
         correct_answers: localRecord.correctAnswers,
         total_answers: localRecord.totalAnswers,
@@ -452,6 +633,7 @@ async function loadLeaderboard(options = {}) {
       })
     }
     leaderboardEntries = [...fallbackMap.values()].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 20)
+    await hydrateLeaderboardPlayerBadges(leaderboardEntries)
     if (leaderboardEntries.length) {
       leaderboardState = 'ready'
       leaderboardError = ''
@@ -493,9 +675,20 @@ function saveLocalPvpResult(matchData) {
     localStorage.setItem(PVP_SUBMITTED_IDS_KEY, JSON.stringify([...seenSet].slice(-120)))
   } catch {}
 
-  const titleId = (activePlayerName && key === activePlayerName.trim().toLowerCase())
+  const isSelf = Boolean(activePlayerName && key === activePlayerName.trim().toLowerCase())
+  const titleId = isSelf
     ? (window.ByteboundQuests?.getEquippedTitleId?.() || '')
-    : (window.ByteboundQuests?.getPlayerTitle?.(playerName) || '')
+    : (matchData?.titleId || window.ByteboundQuests?.getPlayerTitle?.(playerName) || '')
+  const iconId = isSelf
+    ? (window.ByteboundIcons?.getEquippedIconId?.() || '')
+    : (matchData?.iconId || window.ByteboundIcons?.getPlayerIcon?.(playerName) || '')
+  const frameId = isSelf
+    ? (window.ByteboundIcons?.getEquippedFrameId?.() ?? '')
+    : (matchData?.frameId || window.ByteboundIcons?.getPlayerFrame?.(playerName) || '')
+  const rankId = isSelf
+    ? (window.ByteboundRank?.getCurrentRankId?.() || '')
+    : (matchData?.rankId || window.ByteboundRank?.getPlayerRankId?.(playerName) || '')
+
   const updatePvpBucket = (bucketMap) => {
     const prev = bucketMap[key] || {
       player_name: playerName,
@@ -509,7 +702,10 @@ function saveLocalPvpResult(matchData) {
       total_answers: 0,
       accuracy: 0,
       win_rate: 0,
+      icon_id: iconId,
+      frame_id: frameId,
       title_id: titleId,
+      rank_id: rankId,
     }
     const delta = outcome === 'won' ? 25 : outcome === 'draw' ? 5 : -15
     const wins = prev.wins + (outcome === 'won' ? 1 : 0)
@@ -520,7 +716,10 @@ function saveLocalPvpResult(matchData) {
     const total_answers = prev.total_answers + Math.max(0, Number(matchData.totalAnswers) || 0)
     bucketMap[key] = {
       player_name: playerName,
-      title_id: titleId || prev.title_id || '',
+      icon_id: iconId || prev.icon_id || '',
+      frame_id: isSelf ? frameId : (frameId || prev.frame_id || ''),
+      title_id: isSelf ? titleId : (titleId || prev.title_id || ''),
+      rank_id: rankId || prev.rank_id || '',
       rating: Math.max(100, (prev.rating || 1000) + delta),
       wins,
       losses,
@@ -561,13 +760,20 @@ async function submitPvpLeaderboardMatch(matchData) {
     const key = String(matchData.playerName).trim().toLowerCase()
     if (key) localStorage.removeItem(`bytebound-reset-at-v1:${encodeURIComponent(key)}`)
   } catch {}
-  saveLocalPvpResult(matchData)
+  const savedEntry = saveLocalPvpResult(matchData)
+  const payloadWithCosmetics = {
+    ...matchData,
+    iconId: matchData.iconId || savedEntry?.icon_id || window.ByteboundIcons?.getEquippedIconId?.() || '',
+    frameId: matchData.frameId ?? savedEntry?.frame_id ?? (window.ByteboundIcons?.getEquippedFrameId?.() ?? ''),
+    titleId: matchData.titleId ?? savedEntry?.title_id ?? (window.ByteboundQuests?.getEquippedTitleId?.() || ''),
+    rankId: matchData.rankId || savedEntry?.rank_id || window.ByteboundRank?.getCurrentRankId?.() || '',
+  }
   if (window.mpUI?.network?.localServerAvailable) {
     try {
       await fetch('/api/mp/pvp-result', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(matchData),
+        body: JSON.stringify(payloadWithCosmetics),
       })
     } catch {}
   }
@@ -621,7 +827,18 @@ async function loadPvpLeaderboard(options = {}) {
       const existing = merged.get(key)
       if (!existing || (entry.matches_played || 0) > (existing.matches_played || 0) ||
           ((entry.matches_played || 0) === (existing.matches_played || 0) && (entry.rating || 0) >= (existing.rating || 0))) {
-        merged.set(key, entry)
+        merged.set(key, {
+          ...entry,
+          icon_id: entry.icon_id || existing?.icon_id || '',
+          frame_id: entry.frame_id || existing?.frame_id || '',
+          title_id: entry.title_id || existing?.title_id || '',
+          rank_id: entry.rank_id || existing?.rank_id || '',
+        })
+      } else if (existing) {
+        if (!existing.icon_id && entry.icon_id) existing.icon_id = entry.icon_id
+        if (!existing.frame_id && entry.frame_id) existing.frame_id = entry.frame_id
+        if (!existing.title_id && entry.title_id) existing.title_id = entry.title_id
+        if (!existing.rank_id && entry.rank_id) existing.rank_id = entry.rank_id
       }
     }
 
@@ -632,10 +849,23 @@ async function loadPvpLeaderboard(options = {}) {
       mergeRow(localEntry)
     }
 
+    const net = window.mpUI?.network
+    if (net && !net.localServerAvailable && typeof net.probeLocalServer === 'function') {
+      try {
+        await Promise.race([
+          net.probeLocalServer(),
+          new Promise((resolve) => window.setTimeout(resolve, 1500)),
+        ])
+      } catch {}
+    }
+
     if (window.mpUI?.network?.localServerAvailable) {
       try {
-        const res = await fetch('/api/mp/pvp-leaderboard')
-        if (res.ok) {
+        const res = await Promise.race([
+          fetch('/api/mp/pvp-leaderboard'),
+          new Promise((resolve) => window.setTimeout(() => resolve(null), 1500)),
+        ])
+        if (res?.ok) {
           const json = await res.json()
           if (Array.isArray(json?.entries)) {
             for (const e of json.entries) mergeRow(e)
@@ -652,7 +882,7 @@ async function loadPvpLeaderboard(options = {}) {
           limit: '40',
         })
         const sbEntries = await Promise.race([
-          supabaseRequest(`pvp_leaderboard_entries?${query}`).then((r) => r.json()).catch(() => null),
+          supabaseRequest(`pvp_leaderboard_entries?${query}`, { noRetry: true }).then((r) => r.json()).catch(() => null),
           new Promise((resolve) => window.setTimeout(() => resolve(null), 2500)),
         ])
         if (Array.isArray(sbEntries)) {
@@ -667,7 +897,7 @@ async function loadPvpLeaderboard(options = {}) {
     }
 
     if (requestId !== pvpLeaderboardRequestId) return
-    pvpLeaderboardEntries = [...merged.values()]
+    const nextPvpEntries = [...merged.values()]
       .filter((e) => (e.matches_played || 0) > 0)
       .sort((a, b) =>
         (b.rating || 0) - (a.rating || 0) ||
@@ -676,6 +906,9 @@ async function loadPvpLeaderboard(options = {}) {
         (b.accuracy || 0) - (a.accuracy || 0)
       )
       .slice(0, 20)
+    await hydrateLeaderboardPlayerBadges(nextPvpEntries)
+    if (requestId !== pvpLeaderboardRequestId) return
+    pvpLeaderboardEntries = nextPvpEntries
     lastPvpLeaderboardFetchAt = Date.now()
     pvpLeaderboardState = 'ready'
     notifyLeaderboardTopRank()
@@ -805,6 +1038,9 @@ async function submitLeaderboardRun(options = {}) {
 }
 
 function buildUserProfilePayload() {
+  const runStoreBackup = typeof loadRunSaves === 'function' && activePlayerName
+    ? loadRunSaves(activePlayerName)
+    : { activeId: null, saves: [] }
   return {
     topicProgress,
     skillProgress: {
@@ -816,6 +1052,17 @@ function buildUserProfilePayload() {
       queue: reviewQueue,
       counter: answerCount,
       academicYear: typeof getActiveAcademicYear === 'function' ? getActiveAcademicYear() : 4,
+      playerAvatar: window.ByteboundIcons?.getEquippedIconId?.() || 'cpu',
+      playerFrame: window.ByteboundIcons?.getEquippedFrameId?.() || 'none',
+      equippedTitle: window.ByteboundQuests?.getEquippedTitleId?.() || '',
+      unlockedIcons: window.ByteboundIcons?.getUnlockedIconsMap?.() || {},
+      unlockedFrames: window.ByteboundIcons?.getUnlockedFramesMap?.() || {},
+      playerRankId: window.ByteboundRank?.getCurrentRankId?.() || 'newbie',
+      playerRank: window.ByteboundRank?.getCloudSnapshot?.() || null,
+      runSavesBackup: {
+        activeId: runStoreBackup.activeId || null,
+        saves: Array.isArray(runStoreBackup.saves) ? runStoreBackup.saves.slice(0, 6) : [],
+      },
     },
     achievements: {
       progress: achievementProgress,
@@ -931,6 +1178,18 @@ function mergeAndApplyCloudUserProfile(profileId, cloudUser) {
           (entry) => entry && typeof entry.text === 'string' && QUESTION_DIFFICULTY.has(entry.text) && Number.isFinite(entry.due)
         )
       }
+      updatedLocal = true
+    }
+    if (window.ByteboundIcons?.mergeCloudIcons?.(cloudReview)) {
+      updatedLocal = true
+    }
+    if (cloudReview.equippedTitle && window.ByteboundQuests?.rememberPlayerTitle) {
+      window.ByteboundQuests.rememberPlayerTitle(profileId, cloudReview.equippedTitle)
+    }
+    if (cloudReview.playerRankId && window.ByteboundRank?.rememberPlayerRank) {
+      window.ByteboundRank.rememberPlayerRank(profileId, cloudReview.playerRankId)
+    }
+    if (window.ByteboundRank?.mergeCloudRank?.(cloudReview)) {
       updatedLocal = true
     }
   }
@@ -1409,6 +1668,190 @@ async function pushUserProfileToSupabase(options = {}) {
   }
 }
 
+const RUN_SAVE_DELETES_KEY = 'bytebound-run-deletes-v1'
+let runDbSyncTimer = 0
+let pendingRunDbSync = null
+
+function getDeletedRunIdsSet(profileId = activePlayerName) {
+  const key = getRunProfileId(profileId)
+  if (!key) return new Set()
+  try {
+    const raw = JSON.parse(localStorage.getItem(`${RUN_SAVE_DELETES_KEY}:${encodeURIComponent(key)}`) || '[]')
+    return new Set(Array.isArray(raw) ? raw.filter((id) => typeof id === 'string' && id) : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function markRunIdDeleted(runId, profileId = activePlayerName, deleted = true) {
+  const key = getRunProfileId(profileId)
+  if (!key || !runId) return
+  try {
+    const set = getDeletedRunIdsSet(key)
+    if (deleted) set.add(runId)
+    else set.delete(runId)
+    localStorage.setItem(`${RUN_SAVE_DELETES_KEY}:${encodeURIComponent(key)}`, JSON.stringify([...set].slice(-30)))
+  } catch {}
+}
+
+function runSaveProgressScore(save) {
+  if (!save || typeof save !== 'object') return 0
+  const cleared = Array.isArray(save.clearedRooms) ? save.clearedRooms.length : 0
+  const kills = Number(save.stats?.kills) || 0
+  const total = Number(save.stats?.total) || 0
+  return cleared * 100 + kills * 10 + total
+}
+
+function mergeRunSavesStores(localStore, remoteStore, deletedIds = new Set()) {
+  const byId = new Map()
+  const ingest = (list) => {
+    for (const s of (Array.isArray(list) ? list : [])) {
+      if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !s.id.trim()) continue
+      if (deletedIds.has(s.id)) continue
+      const existing = byId.get(s.id)
+      if (!existing) {
+        byId.set(s.id, s)
+        continue
+      }
+      const tNew = Date.parse(s.updatedAt || '') || 0
+      const tOld = Date.parse(existing.updatedAt || '') || 0
+      if (tNew > tOld || (tNew === tOld && runSaveProgressScore(s) >= runSaveProgressScore(existing))) {
+        byId.set(s.id, s)
+      }
+    }
+  }
+  ingest(remoteStore?.saves)
+  ingest(localStore?.saves)
+  const saves = [...byId.values()]
+    .sort((a, b) => (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0))
+    .slice(0, 12)
+  const validIds = new Set(saves.map((s) => s.id))
+  const activeId = (localStore?.activeId && validIds.has(localStore.activeId))
+    ? localStore.activeId
+    : (remoteStore?.activeId && validIds.has(remoteStore.activeId))
+      ? remoteStore.activeId
+      : (saves[0]?.id || null)
+  return { activeId, saves }
+}
+
+async function callPlayerRunsService(action, payload = {}, { keepalive = false } = {}) {
+  if (!activeSessionToken || !activeAuthProvider) return { ok: false, skipped: true }
+  if (activeAuthProvider === 'supabase') {
+    const rpcMap = {
+      list: { fn: 'auth_get_player_runs', body: { p_session_token: activeSessionToken } },
+      save: {
+        fn: 'auth_upsert_player_run',
+        body: {
+          p_session_token: activeSessionToken,
+          p_run_id: String(payload.runId || payload.snapshot?.id || ''),
+          p_snapshot: payload.snapshot || {},
+          p_is_active: payload.isActive !== false,
+        },
+      },
+      delete: {
+        fn: 'auth_delete_player_run',
+        body: { p_session_token: activeSessionToken, p_run_id: String(payload.runId || '') },
+      },
+    }
+    const spec = rpcMap[action]
+    if (!spec) return { ok: false }
+    const response = await supabaseRequest(`rpc/${spec.fn}`, {
+      method: 'POST',
+      body: JSON.stringify(spec.body),
+      keepalive,
+      noRetry: keepalive,
+    })
+    const txt = await response.text()
+    return txt ? JSON.parse(txt) : { ok: true }
+  }
+  const response = await fetch(`/api/runs/${action}`, {
+    method: 'POST',
+    keepalive,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionToken: activeSessionToken, ...payload }),
+  })
+  if (!response.ok) throw new Error(`Runs DB ${action} failed (${response.status})`)
+  return await response.json()
+}
+
+function flushPlayerRunDbSync({ keepalive = false } = {}) {
+  window.clearTimeout(runDbSyncTimer)
+  runDbSyncTimer = 0
+  if (!pendingRunDbSync || practiceRunActive || !activeSessionToken || !activeAuthProvider) return Promise.resolve(false)
+  const job = pendingRunDbSync
+  pendingRunDbSync = null
+  return callPlayerRunsService('save', job, { keepalive })
+    .then((res) => {
+      if (res && res.ok === false && !res.skipped) {
+        console.warn('player_runs DB save did not succeed; syncing user profile backup.', res)
+        if (!keepalive && typeof pushUserProfileToSupabase === 'function') {
+          pushUserProfileToSupabase({ force: true })
+        }
+        return false
+      }
+      return true
+    })
+    .catch((err) => {
+      console.warn('Unable to sync player run to player_runs DB; falling back to user profile backup.', err?.message || err)
+      if (!keepalive && typeof pushUserProfileToSupabase === 'function') {
+        pushUserProfileToSupabase({ force: true })
+      }
+      return false
+    })
+}
+
+function schedulePlayerRunDbSync(snapshot, isActive = true, { immediate = false } = {}) {
+  if (!snapshot || !snapshot.id || practiceRunActive || !activeSessionToken || !activeAuthProvider) return
+  pendingRunDbSync = { runId: snapshot.id, snapshot, isActive }
+  window.clearTimeout(runDbSyncTimer)
+  if (immediate) {
+    runDbSyncTimer = 0
+    flushPlayerRunDbSync()
+    return
+  }
+  runDbSyncTimer = window.setTimeout(() => {
+    runDbSyncTimer = 0
+    flushPlayerRunDbSync()
+  }, 900)
+}
+
+async function syncPlayerRunsWithDatabase(profileId, cloudReviewBackup = null) {
+  if (!profileId || !activeSessionToken || !activeAuthProvider) return false
+  const localBefore = loadRunSaves(profileId)
+  const deletedIds = getDeletedRunIdsSet(profileId)
+  let remoteDbStore = null
+  try {
+    const res = await callPlayerRunsService('list')
+    if (res && Array.isArray(res.saves)) {
+      remoteDbStore = { activeId: res.activeId || null, saves: res.saves }
+    }
+  } catch (err) {
+    console.warn('player_runs DB unavailable, falling back to profile backup.', err?.message || err)
+  }
+  const backupStore = (cloudReviewBackup && Array.isArray(cloudReviewBackup.saves))
+    ? cloudReviewBackup
+    : { activeId: null, saves: [] }
+  const combinedRemote = mergeRunSavesStores(remoteDbStore || { activeId: null, saves: [] }, backupStore, deletedIds)
+  const merged = mergeRunSavesStores(localBefore, combinedRemote, deletedIds)
+  writeRunSaves(merged, profileId)
+
+  // Upload any local or backup runs that are missing or newer than DB copies
+  const remoteById = new Map((remoteDbStore?.saves || []).filter((s) => s?.id).map((s) => [s.id, s]))
+  for (const save of merged.saves.slice(0, 6)) {
+    const rem = remoteById.get(save.id)
+    const tLoc = Date.parse(save.updatedAt || '') || 0
+    const tRem = Date.parse(rem?.updatedAt || '') || 0
+    if (!rem || tLoc > tRem) {
+      callPlayerRunsService('save', { runId: save.id, snapshot: save, isActive: merged.activeId === save.id })
+        .catch((err) => console.warn('Backfill run to player_runs failed:', err?.message || err))
+    }
+  }
+  if (document.getElementById('runSavesOverlay') && !document.getElementById('runSavesOverlay').hidden) {
+    renderRunSavesList()
+  }
+  return merged.saves.length > localBefore.saves.length
+}
+
 function scheduleUserProfileSync(delayMs = USER_SYNC_MIN_INTERVAL_MS) {
   if (practiceRunActive || !activePlayerName || !activeSessionToken || !activeAuthProvider) return
   setPendingCloudSync({ profile: true })
@@ -1441,6 +1884,7 @@ async function syncUserOnLogin(displayName, profileId, prefetchedCloudUser = nul
       cloudUser = res?.data?.user || null
     }
     if (getUsernameKey(activePlayerName) !== profileId) return
+    await syncPlayerRunsWithDatabase(profileId, cloudUser?.review_store?.runSavesBackup || null)
     mergeAndApplyCloudUserProfile(profileId, cloudUser)
     await pushUserProfileToSupabase()
     if (activeAuthProvider === 'supabase' && hasRecordableGameplayRun()) {
@@ -1463,6 +1907,7 @@ async function resetUserProfileInSupabase(displayName) {
       preferredProvider: activeAuthProvider,
       sessionToken: activeSessionToken,
     })
+    callPlayerRunsService('delete', { runId: '*' }).catch(() => {})
     userSyncState = 'synced'
     userSyncError = ''
     if (dashboardView === 'settings' && !playViewActive) {
@@ -1892,8 +2337,50 @@ function renderAchievements() {
     ${renderCardCollection(metrics)}`
 }
 
-function renderPlayerTitleTagHtml(entry, { compact = true } = {}) {
-  const titleId = entry?.title_id || window.ByteboundQuests?.getPlayerTitle?.(entry?.player_name) || ''
+function resolveLeaderboardPlayerIcon(entry, isCurrentUser = false) {
+  if (isCurrentUser) {
+    return window.ByteboundIcons?.getEquippedIconId?.() || ''
+  }
+  const raw = entry?.icon_id || entry?.avatar || window.ByteboundIcons?.getPlayerIcon?.(entry?.player_name) || ''
+  if (!raw) return ''
+  return window.ByteboundIcons?.resolveIconKey ? window.ByteboundIcons.resolveIconKey(raw) : raw
+}
+
+function resolveLeaderboardPlayerFrame(entry, isCurrentUser = false) {
+  if (isCurrentUser) {
+    return window.ByteboundIcons?.getEquippedFrameId?.() || ''
+  }
+  const hasExplicit = entry?.frame_id !== undefined || entry?.frameId !== undefined
+  const raw = hasExplicit
+    ? (entry?.frame_id ?? entry?.frameId ?? '')
+    : (window.ByteboundIcons?.getPlayerFrame?.(entry?.player_name) || '')
+  const trimmed = String(raw || '').trim().toLowerCase()
+  if (!trimmed || trimmed === 'none') return ''
+  return window.ByteboundIcons?.resolveKnownFrameKey
+    ? window.ByteboundIcons.resolveKnownFrameKey(trimmed)
+    : trimmed
+}
+
+function resolveLeaderboardPlayerRank(entry, isCurrentUser = false) {
+  if (isCurrentUser) {
+    return window.ByteboundRank?.getCurrentRankId?.() || ''
+  }
+  const raw = entry?.rank_id || window.ByteboundRank?.getPlayerRankId?.(entry?.player_name) || ''
+  if (!raw) return ''
+  return window.ByteboundRank?.TIER_BY_ID?.[String(raw).trim().toLowerCase()] ? String(raw).trim().toLowerCase() : ''
+}
+
+function renderPlayerRankBadgeHtml(entry, { compact = true, isCurrentUser = false } = {}) {
+  const rankId = resolveLeaderboardPlayerRank(entry, isCurrentUser)
+  return (rankId && window.ByteboundRank?.renderRankBadgeHtml)
+    ? window.ByteboundRank.renderRankBadgeHtml(rankId, { compact })
+    : ''
+}
+
+function renderPlayerTitleTagHtml(entry, { compact = true, isCurrentUser = false } = {}) {
+  const titleId = isCurrentUser
+    ? (window.ByteboundQuests?.getEquippedTitleId?.() || '')
+    : (entry?.title_id || window.ByteboundQuests?.getPlayerTitle?.(entry?.player_name) || '')
   return (titleId && window.ByteboundQuests?.renderTitleBadgeHtml)
     ? window.ByteboundQuests.renderTitleBadgeHtml(titleId, { compact })
     : ''
@@ -1911,7 +2398,15 @@ function renderLeaderboardPodium(entries, { isPvp, activeKey }) {
     const isCurrentUser = Boolean(activeKey && String(entry.player_name || '').trim().toLowerCase() === activeKey)
     const primaryLabel = isPvp ? 'Rating' : 'Score'
     const primaryValue = isPvp ? entry.rating : entry.score
-    const titleHtml = renderPlayerTitleTagHtml(entry, { compact: true })
+    const iconId = resolveLeaderboardPlayerIcon(entry, isCurrentUser)
+    const frameId = iconId ? resolveLeaderboardPlayerFrame(entry, isCurrentUser) : ''
+    const iconHtml = (iconId && window.ByteboundIcons)
+      ? `<span class="podium-player-icon" aria-hidden="true">${window.ByteboundIcons.renderFramedIconHtml
+        ? window.ByteboundIcons.renderFramedIconHtml(iconId, 34, { frameId })
+        : window.ByteboundIcons.renderIconSvg(iconId, 34)}</span>`
+      : ''
+    const rankHtml = renderPlayerRankBadgeHtml(entry, { compact: true, isCurrentUser })
+    const titleHtml = renderPlayerTitleTagHtml(entry, { compact: true, isCurrentUser })
     const statsHtml = isPvp
       ? `<div class="podium-stat"><dt>Record</dt><dd>${entry.wins}W-${entry.losses}L${entry.draws ? `-${entry.draws}D` : ''}</dd></div>
          <div class="podium-stat"><dt>Win Rate</dt><dd>${entry.win_rate}%</dd></div>
@@ -1924,8 +2419,16 @@ function renderLeaderboardPodium(entries, { isPvp, activeKey }) {
         <span class="podium-rank-pill">${rank === 1 ? crownSvg : ''}#${rank} · ${ordinals[idx]}</span>
         ${isCurrentUser ? '<span class="podium-you-tag">YOU</span>' : ''}
       </div>
-      <h3 class="podium-player">${esc(entry.player_name)}</h3>
-      ${titleHtml ? `<div class="podium-title-row">${titleHtml}</div>` : ''}
+      <div class="podium-identity${iconHtml ? ' has-icon' : ''}">
+        ${iconHtml}
+        <div class="podium-player-meta">
+          <div class="podium-player-line">
+            <h3 class="podium-player">${esc(entry.player_name)}</h3>
+            ${rankHtml}
+          </div>
+          ${titleHtml ? `<div class="podium-badges-row">${titleHtml}</div>` : ''}
+        </div>
+      </div>
       <div class="podium-score-block">
         <span class="podium-score-label">${primaryLabel}</span>
         <strong class="podium-score-val">${esc(String(primaryValue))}</strong>
@@ -1955,6 +2458,28 @@ function renderLeaderboard() {
     </div>
   </div>`
 
+  const renderTablePlayerCell = (entry, isCurrentUser) => {
+    const iconId = resolveLeaderboardPlayerIcon(entry, isCurrentUser)
+    const frameId = iconId ? resolveLeaderboardPlayerFrame(entry, isCurrentUser) : ''
+    const iconHtml = (iconId && window.ByteboundIcons)
+      ? `<span class="lb-player-icon" aria-hidden="true">${window.ByteboundIcons.renderFramedIconHtml
+        ? window.ByteboundIcons.renderFramedIconHtml(iconId, 24, { frameId })
+        : window.ByteboundIcons.renderIconSvg(iconId, 24)}</span>`
+      : ''
+    const rankHtml = renderPlayerRankBadgeHtml(entry, { compact: true, isCurrentUser })
+    const titleHtml = renderPlayerTitleTagHtml(entry, { compact: true, isCurrentUser })
+    return `<div class="lb-player-cell">
+      ${iconHtml}
+      <div class="lb-player-meta">
+        <div class="lb-player-name-line">
+          <span class="lb-player-name">${esc(entry.player_name)}${isCurrentUser ? ' <small>(You)</small>' : ''}</span>
+          ${rankHtml}
+        </div>
+        ${titleHtml ? `<span class="lb-player-badges">${titleHtml}</span>` : ''}
+      </div>
+    </div>`
+  }
+
   if (isPvp) {
     let message = ''
     if (pvpLeaderboardState === 'loading') {
@@ -1967,11 +2492,10 @@ function renderLeaderboard() {
     const podiumHtml = renderLeaderboardPodium(pvpLeaderboardEntries, { isPvp: true, activeKey })
     const rest = pvpLeaderboardEntries.slice(3)
     const rows = rest.map((entry, index) => {
-      const isCurrentUser = activeKey && String(entry.player_name || '').trim().toLowerCase() === activeKey
-      const titleHtml = renderPlayerTitleTagHtml(entry, { compact: true })
+      const isCurrentUser = Boolean(activeKey && String(entry.player_name || '').trim().toLowerCase() === activeKey)
       return `<tr>
         <td data-label="Rank">${index + 4}</td>
-        <th scope="row" data-label="Player">${esc(entry.player_name)}${isCurrentUser ? ' <small>(You)</small>' : ''}${titleHtml ? ` <span class="lb-table-title">${titleHtml}</span>` : ''}</th>
+        <th scope="row" data-label="Player">${renderTablePlayerCell(entry, isCurrentUser)}</th>
         <td data-label="Rating">${entry.rating}</td>
         <td data-label="Record">${entry.wins}W - ${entry.losses}L${entry.draws ? ` - ${entry.draws}D` : ''}</td>
         <td data-label="Win Rate">${entry.win_rate}%</td>
@@ -2008,11 +2532,10 @@ function renderLeaderboard() {
   const podiumHtml = renderLeaderboardPodium(leaderboardEntries, { isPvp: false, activeKey })
   const rest = leaderboardEntries.slice(3)
   const rows = rest.map((entry, index) => {
-    const isCurrentUser = activeKey && String(entry.player_name || '').trim().toLowerCase() === activeKey
-    const titleHtml = renderPlayerTitleTagHtml(entry, { compact: true })
+    const isCurrentUser = Boolean(activeKey && String(entry.player_name || '').trim().toLowerCase() === activeKey)
     return `<tr>
       <td data-label="Rank">${index + 4}</td>
-      <th scope="row" data-label="Player">${esc(entry.player_name)}${isCurrentUser ? ' <small>(You)</small>' : ''}${titleHtml ? ` <span class="lb-table-title">${titleHtml}</span>` : ''}</th>
+      <th scope="row" data-label="Player">${renderTablePlayerCell(entry, isCurrentUser)}</th>
       <td data-label="Score">${entry.score}</td>
       <td data-label="Viruses">${entry.kills}</td>
       <td data-label="Correct">${entry.correct_answers} / ${entry.total_answers}</td>
@@ -5914,6 +6437,8 @@ function snapshotCurrentRunSave() {
     version: RUN_SAVE_SCHEMA_VERSION,
     id: activeRunSaveId,
     name: activeRunName || 'Run',
+    ownerUsernameKey: getRunProfileId(),
+    ownerDisplayName: activePlayerName || '',
     roleFocus: activeRunRoleFocus || '',
     updatedAt: new Date().toISOString(),
     level,
@@ -5949,10 +6474,11 @@ function snapshotCurrentRunSave() {
   }
 }
 
-function saveCurrentRunSlot() {
+function saveCurrentRunSlot(options = {}) {
   if (!activePlayerName || practiceRunActive || multiplayerMatchActive || !activeRunSaveId || runSaveSuspendCount > 0) return
   const profileId = getRunProfileId()
   if (!profileId) return
+  const immediate = Boolean(options && options.immediate) || mode === 'end' || mode === 'battle'
   if (mode === 'menu') {
     // On the hub/menu (e.g. upgrading skills before resuming), update ONLY skill fields without overwriting saved room/position/battle!
     const store = loadRunSaves(profileId)
@@ -5961,9 +6487,12 @@ function saveCurrentRunSlot() {
       store.saves[idx].skillProgress = serializeSkillProgressSnapshot()
       store.saves[idx].activeSkillSpecialization = activeSkillSpecialization
       store.saves[idx].exclusiveSkillTree = exclusiveSkillTree
+      store.saves[idx].ownerUsernameKey = profileId
+      store.saves[idx].ownerDisplayName = activePlayerName || store.saves[idx].ownerDisplayName || ''
       store.saves[idx].updatedAt = new Date().toISOString()
       store.activeId = activeRunSaveId
       writeRunSaves(store, profileId)
+      schedulePlayerRunDbSync(store.saves[idx], true, { immediate })
     }
     return
   }
@@ -5973,8 +6502,17 @@ function saveCurrentRunSlot() {
   if (idx >= 0) store.saves[idx] = snap
   else store.saves.unshift(snap)
   store.activeId = activeRunSaveId
+  markRunIdDeleted(snap.id, profileId, false)
   writeRunSaves(store, profileId)
   resetExploreCheckpointTracker()
+  schedulePlayerRunDbSync(snap, true, { immediate })
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    saveCurrentRunSlot()
+    flushPlayerRunDbSync({ keepalive: true })
+  })
 }
 
 function isSafeExplorePosition(x, y, cfg) {
@@ -6338,7 +6876,8 @@ function createAndStartNewRun(options = {}) {
     runSaveSuspendCount = Math.max(0, runSaveSuspendCount - 1)
   }
 
-  saveCurrentRunSlot()
+  saveCurrentRunSlot({ immediate: true })
+  if (typeof scheduleUserProfileSync === 'function') scheduleUserProfileSync(1500)
   return true
 }
 
@@ -6837,7 +7376,15 @@ function deleteSavedRun(runId) {
   const store = loadRunSaves(profileId)
   store.saves = store.saves.filter((s) => s && s.id !== runId)
   if (store.activeId === runId) store.activeId = null
+  markRunIdDeleted(runId, profileId, true)
+  if (pendingRunDbSync?.runId === runId) {
+    pendingRunDbSync = null
+    window.clearTimeout(runDbSyncTimer)
+    runDbSyncTimer = 0
+  }
+  callPlayerRunsService('delete', { runId }).catch(() => {})
   writeRunSaves(store, profileId)
+  if (typeof scheduleUserProfileSync === 'function') scheduleUserProfileSync(1200)
   if (activeRunSaveId === runId) {
     runSaveSuspendCount++
     try {
@@ -7254,13 +7801,15 @@ function skillTreeDetailMarkup() {
     const wildcardAvail = typeof getWildcardSkillPoints === 'function' ? getWildcardSkillPoints() : 0
     const totalUsable = treeAvail + wildcardAvail
     const selectedBranchLocked = isSkillTreeLockedOut(selectedSkillNode.treeKey)
-    const selectedYearLocked = typeof isSkillTreeYearLocked === 'function' && isSkillTreeYearLocked(selectedSkillNode.treeKey)
+    const selectedYearMeta = getTreeYearLockMeta(selectedSkillNode.treeKey)
+    const selectedYearLocked = selectedYearMeta.locked
+    const selectedPactLocked = !selectedYearLocked && selectedBranchLocked
     const canPurchase = canUpgradeSkill(selectedSkillNode.treeKey, selectedSkill)
     let availability = ''
     if (selectedRank >= selectedMaxRank) availability = 'This skill is unlocked / at maximum rank.'
     else if (selectedYearLocked) {
-      availability = 'Locked until 2nd Year — Software Engineering begins in the 2nd Year curriculum (HCI unlocks in 3rd Year).'
-    } else if (selectedBranchLocked) {
+      availability = `Locked until Year ${selectedYearMeta.minYear || 2} — ${selectedTree.name} questions and SP unlock in Year ${selectedYearMeta.minYear || 2}.`
+    } else if (selectedPactLocked) {
       const locker = exclusiveSkillTree || activeSkillSpecialization
       availability = `Locked because you committed to ${SKILL_TREES[locker].name}. Locked topics cannot spend or earn skill points.`
     } else if (totalUsable < upgradeCost) {
@@ -7276,18 +7825,57 @@ function skillTreeDetailMarkup() {
     } else {
       availability = selectedRank === 0 ? `Ready to learn with ${upgradeCost} SP.` : `Ready to upgrade to Rank ${selectedRank + 1} with ${upgradeCost} SP.`
     }
+    const lockerKey = exclusiveSkillTree || activeSkillSpecialization
+    const lockBannerHtml = selectedYearLocked
+      ? `<div class="skill-detail-lock-banner is-year-lock">
+          <strong>ACADEMIC YEAR LOCK · UNLOCKS IN YEAR ${selectedYearMeta.minYear || 2}</strong>
+          <span>Locked by your account Year Level (${esc(getAcademicYearLabel())}), not by your Skill Set choice. ${esc(selectedTree.name)} questions and SP unlock at Year ${selectedYearMeta.minYear || 2}.</span>
+        </div>`
+      : selectedPactLocked && lockerKey && SKILL_TREES[lockerKey]
+        ? `<div class="skill-detail-lock-banner is-pact-lock">
+            <strong>SKILL SET PACT LOCK · COMMITTED TO ${esc(SKILL_TREES[lockerKey].name.toUpperCase())}</strong>
+            <span>Locked because you committed to ${esc(SKILL_TREES[lockerKey].name)} for this run.</span>
+          </div>`
+        : ''
     const actionLabel = selectedSkill.isExclusiveActive ? 'COMMIT & UNLOCK' : (selectedRank === 0 ? 'GET SKILL' : 'UPGRADE SKILL')
-    detail = `<section class="skill-detail${selectedSkill.isExclusiveActive ? ` is-exclusive-detail tree-${esc(selectedSkillNode.treeKey)}` : ''}" id="skillTreeDetail" aria-live="polite" aria-labelledby="selectedSkillTitle">
+    const purchaseButtonText = selectedYearLocked
+      ? `LOCKED · REQUIRES YEAR ${selectedYearMeta.minYear || 2}`
+      : selectedPactLocked
+        ? 'LOCKED BY SKILL PACT'
+        : selectedRank >= selectedMaxRank
+          ? (selectedSkill.isExclusiveActive ? 'UNLOCKED' : 'MAX RANK')
+          : `${actionLabel} · ${upgradeCost} SP`
+    const detailLockClass = selectedYearLocked
+      ? ' is-year-locked-detail'
+      : selectedPactLocked
+        ? ' is-pact-locked-detail'
+        : ''
+    detail = `<section class="skill-detail${selectedSkill.isExclusiveActive ? ` is-exclusive-detail tree-${esc(selectedSkillNode.treeKey)}` : ''}${detailLockClass}" id="skillTreeDetail" aria-live="polite" aria-labelledby="selectedSkillTitle">
       <span class="skill-detail-eyebrow">${esc(selectedTree.name)} · ${selectedSkill.isExclusiveActive ? 'EXCLUSIVE ACTIVE SKILL' : 'SELECTED SKILL'}</span>
       <h2 id="selectedSkillTitle">${esc(selectedSkill.name)}</h2>
+      ${lockBannerHtml}
       <p class="skill-detail-description">${esc(selectedSkill.description)}</p>
       <div class="skill-detail-effect"><span>${selectedSkill.isExclusiveActive ? 'Active power' : 'Effect per rank'}</span><strong>${esc(selectedSkill.effect)}</strong></div>
       <div class="skill-detail-rank"><span>Current rank</span><strong>${selectedRank} / ${selectedMaxRank}</strong></div>
       <p class="skill-detail-status ${canPurchase ? 'is-ready' : ''}">${esc(availability)}</p>
-      <button class="skill-purchase-button ${canPurchase ? 'is-affordable' : 'is-unavailable'}" type="button" data-skill-purchase="${esc(selectedSkill.id)}" data-skill-tree="${esc(selectedSkillNode.treeKey)}" ${canPurchase ? '' : 'disabled'}>${selectedRank >= selectedMaxRank ? (selectedSkill.isExclusiveActive ? 'UNLOCKED' : 'MAX RANK') : `${actionLabel} · ${upgradeCost} SP`}</button>
+      <button class="skill-purchase-button ${canPurchase ? 'is-affordable' : 'is-unavailable'}" type="button" data-skill-purchase="${esc(selectedSkill.id)}" data-skill-tree="${esc(selectedSkillNode.treeKey)}" ${canPurchase ? '' : 'disabled'}>${esc(purchaseButtonText)}</button>
     </section>`
   }
   return detail
+}
+
+function formatYearLockBadge(minYear) {
+  if (minYear === 2) return '2ND YR+'
+  if (minYear === 3) return '3RD YR+'
+  if (minYear === 4) return '4TH YR+'
+  return 'LOCKED'
+}
+
+function getTreeYearLockMeta(key) {
+  const locked = typeof isSkillTreeYearLocked === 'function' && isSkillTreeYearLocked(key)
+  const minYear = typeof getSkillTreeMinYear === 'function' ? getSkillTreeMinYear(key) : null
+  const badge = formatYearLockBadge(minYear)
+  return { locked, minYear, badge }
 }
 
 function radialBranchPath(px, py, tx, ty, elbowPt = null) {
@@ -7681,29 +8269,40 @@ function renderSkillTree() {
       <strong class="spt-val">${wildcardTotal}</strong>
     </div>`
     : ''
+  let hasAnyYearLock = false
+  let hasAnyPactLock = false
   const pointsByTree = SKILL_TREE_KEYS.map((key) => {
     const earned = typeof getSpFromCorrectCount === 'function'
       ? getSpFromCorrectCount(skillProgress[key].correct)
       : Math.floor(skillProgress[key].correct / SKILL_POINT_INTERVAL)
     const spent = Object.values(skillProgress[key].ranks).reduce((total, rank) => total + (typeof getSkillRankSpentSp === 'function' ? getSkillRankSpentSp(rank) : rank), 0)
-    const yearLocked = typeof isSkillTreeYearLocked === 'function' && isSkillTreeYearLocked(key)
-    const locked = isSkillTreeLockedOut(key)
+    const yearMeta = getTreeYearLockMeta(key)
+    const yearLocked = yearMeta.locked
+    const pactLocked = !yearLocked && isSkillTreeLockedOut(key)
+    if (yearLocked) hasAnyYearLock = true
+    if (pactLocked) hasAnyPactLock = true
     const avail = skillPointsAvailable(key)
     const lockTag = yearLocked
-      ? `${PIXEL_LOCK_SVG} 2ND YR+`
-      : locked
-        ? `${PIXEL_LOCK_SVG} LOCK`
+      ? `${PIXEL_LOCK_SVG} YR ${yearMeta.minYear || 2}+`
+      : pactLocked
+        ? '✕ PACT'
         : avail
     const tipText = yearLocked
-      ? `${SKILL_TREES[key].name} — Unlocks in 2nd Year (HCI in 3rd Year)`
-      : locked
-        ? `${SKILL_TREES[key].name} — Locked by exclusive pact`
+      ? `${SKILL_TREES[key].name} — Academic Year Lock: unlocks in Year ${yearMeta.minYear || 2} (SP locked)`
+      : pactLocked
+        ? `${SKILL_TREES[key].name} — Skill Set Pact Lock: committed to another discipline`
         : `${SKILL_TREES[key].name} — ${avail} available (${earned} earned, ${spent} spent)`
-    return `<div class="skill-point-topic tree-${esc(key)}${locked ? ' is-locked-topic' : ''}${yearLocked ? ' is-year-locked' : ''}" title="${esc(tipText)}">
+    return `<div class="skill-point-topic tree-${esc(key)}${pactLocked ? ' is-locked-topic is-pact-locked' : ''}${yearLocked ? ' is-year-locked' : ''}" title="${esc(tipText)}">
       <span class="spt-code">${esc(shortCodes[key] || SKILL_TREES[key].name)}</span>
       <strong class="spt-val">${lockTag}</strong>
     </div>`
   }).join('') + wildcardCard
+  const lockLegendHtml = (hasAnyYearLock || hasAnyPactLock)
+    ? `<div class="skill-lock-legend">
+        ${hasAnyYearLock ? `<span class="skill-lock-legend-chip is-year">${PIXEL_LOCK_SVG} YR LOCK = Higher Year Level</span>` : ''}
+        <span class="skill-lock-legend-chip is-pact">✕ PACT LOCK = Other Skill Set</span>
+      </div>`
+    : ''
   document.getElementById('skillTreeSummary').innerHTML = `
     <div class="skill-points-strip">
       <div class="skill-points-total" aria-label="${availableTotal} unspent skill points">
@@ -7714,6 +8313,7 @@ function renderSkillTree() {
       <div class="skill-points-topics">${pointsByTree}</div>
       <div class="skill-points-meta-note">
         <span class="skill-points-focus">Focus: ${esc(specialization)}</span>
+        ${lockLegendHtml}
         <span class="skill-points-hint">5→8→10 correct = +1 SP · Rank costs 1/2/3 SP · Max a discipline (21/21) to unlock the Overclock Tree.</span>
       </div>
     </div>`
@@ -7809,7 +8409,9 @@ function renderSkillTree() {
       const parentSkill = parentId ? SKILL_TREES[key].skills.find((s) => s.id === parentId) : null
       const elbow = parentSkill?.isExclusiveActive ? armVectors[key]?.forkElbow : null
       const d = radialBranchPath(parentX, parentY, targetX, targetY, elbow)
-      edges.push(`<path class="skill-map-edge tree-${esc(key)}${skill.isExclusiveActive ? ' is-exclusive-edge' : ''}" d="${d}"/>`)
+      const edgeYearLocked = getTreeYearLockMeta(key).locked
+      const edgePactLocked = !edgeYearLocked && isSkillTreeLockedOut(key)
+      edges.push(`<path class="skill-map-edge tree-${esc(key)}${skill.isExclusiveActive ? ' is-exclusive-edge' : ''}${edgeYearLocked ? ' is-year-locked' : ''}${edgePactLocked ? ' is-pact-locked' : ''}" d="${d}"/>`)
     }
   }
 
@@ -7819,8 +8421,10 @@ function renderSkillTree() {
     const rank = progress.ranks[skill.id]
     const maxRank = skill.maxRank || SKILL_MAX_RANK
     const available = skillPointsAvailable(key)
-    const yearLocked = typeof isSkillTreeYearLocked === 'function' && isSkillTreeYearLocked(key)
-    const branchLocked = isSkillTreeLockedOut(key) || yearLocked
+    const yearMeta = getTreeYearLockMeta(key)
+    const yearLocked = yearMeta.locked
+    const pactLocked = !yearLocked && isSkillTreeLockedOut(key)
+    const branchLocked = yearLocked || pactLocked
     const selected = selectedSkillNode?.treeKey === key && selectedSkillNode.skillId === skill.id
     const canUp = canUpgradeSkill(key, skill)
     const justUp = lastPurchasedSkill && lastPurchasedSkill.treeKey === key && lastPurchasedSkill.skillId === skill.id
@@ -7833,7 +8437,7 @@ function renderSkillTree() {
       rank > 0 ? 'is-learned' : '',
       canUp ? 'is-can-upgrade' : '',
       justUp ? 'is-just-upgraded' : '',
-      branchLocked ? 'is-locked' : '',
+      pactLocked ? 'is-locked is-pact-locked' : '',
       yearLocked ? 'is-year-locked' : '',
       !branchLocked && available === 0 && rank < maxRank ? 'is-unaffordable' : '',
     ].filter(Boolean).join(' ')
@@ -7842,17 +8446,28 @@ function renderSkillTree() {
       : rank > 0
         ? `${rank}/${maxRank}`
         : yearLocked
-          ? '2ND YR+'
-          : branchLocked
-            ? 'LOCKED'
+          ? `YEAR ${yearMeta.minYear || 2}+`
+          : pactLocked
+            ? 'PACT LOCK'
             : available > 0
               ? (skill.isExclusiveActive ? 'CHOOSE' : 'READY')
               : 'NEED PT'
     const position = positions[key][skill.id]
-    const topLabel = skill.isExclusiveActive
-      ? '<span class="skill-node-tree is-exclusive-tag">★ EXCLUSIVE ACTIVE</span>'
-      : (skillRequirements(skill).length ? '' : `<span class="skill-node-tree">${esc(tree.name)}</span>`)
-    const markGlyph = skill.isExclusiveActive ? '◆' : (rank > 0 ? '■' : '□')
+    let topLabel = ''
+    if (skill.isExclusiveActive) {
+      topLabel = '<span class="skill-node-tree is-exclusive-tag">★ EXCLUSIVE ACTIVE</span>'
+    } else if (!skillRequirements(skill).length) {
+      topLabel = yearLocked
+        ? `<span class="skill-node-tree is-year-lock-tag">${esc(tree.name)} · YR ${yearMeta.minYear || 2}+</span>`
+        : pactLocked
+          ? `<span class="skill-node-tree is-pact-lock-tag">${esc(tree.name)} · PACT LOCK</span>`
+          : `<span class="skill-node-tree">${esc(tree.name)}</span>`
+    }
+    const markGlyph = yearLocked
+      ? PIXEL_LOCK_SVG
+      : pactLocked
+        ? '✕'
+        : (skill.isExclusiveActive ? '◆' : (rank > 0 ? '■' : '□'))
     return `<button type="button" class="${nodeClass}" style="left:${position.x}px;top:${position.y}px" data-skill-select="${esc(skill.id)}" data-skill-tree="${esc(key)}" aria-pressed="${selected}" aria-label="${esc(`${tree.name}: ${skill.name}, rank ${rank} of ${maxRank}`)}">
       ${topLabel}<span class="skill-node-mark" aria-hidden="true">${markGlyph}</span>
       <span class="skill-node-name">${esc(skill.name)}</span>
@@ -9070,7 +9685,10 @@ function renderDashboard() {
     playViewActive ? 'Gameplay arena' : 'Game scene preview'
   )
   updateNavigation()
-  $('playerBadge').textContent = activePlayerName || 'KNIGHT'
+  const playerBadgeNameEl = $('playerBadgeName')
+  if (playerBadgeNameEl) playerBadgeNameEl.textContent = activePlayerName || 'KNIGHT'
+  else $('playerBadge').textContent = activePlayerName || 'KNIGHT'
+  window.ByteboundIcons?.syncBadgeUi?.()
   $('playPlayerName').textContent = activePlayerName || 'KNIGHT'
   $('welcomeEyebrow').textContent = 'Quest Hub'
   $('welcomeTitle').textContent = `Welcome, ${activePlayerName || 'Knight'}`
@@ -9229,6 +9847,7 @@ function renderDashboard() {
     window.ByteboundQuests?.stopHubAutoSwipe?.()
   }
   syncAnimationLoop()
+  window.ByteboundRank?.syncHubCard?.()
   window.ByteboundTutorial?.onDashboardRendered?.(dashboardView, playViewActive, mode)
 }
 
@@ -9496,14 +10115,21 @@ async function executeCurrentProfileReset() {
     `kings-pigs-review-v1:${profileKey}`,
     `${ACHIEVEMENT_STORAGE_KEY}:${profileKey}`,
     `${RUN_SAVES_STORAGE_KEY}:${profileKey}`,
+    `${RUN_SAVE_DELETES_KEY}:${profileKey}`,
     `bytebound-drill-done-v1:${profileKey}`,
     `bytebound-quests-v1:${profileKey}`,
     `bytebound-avatar:${profileId}`,
+    `bytebound-unlocked-icons:${profileId}`,
+    `bytebound-frame:${profileId}`,
+    `bytebound-unlocked-frames:${profileId}`,
+    `bytebound-rank-v1:${profileKey}`,
   ]
   activeRunSaveId = null
   activeRunName = ''
   activeRunRoleFocus = ''
+  window.ByteboundIcons?.resetProfile?.()
   window.ByteboundQuests?.resetProfileData?.()
+  window.ByteboundRank?.resetProfile?.()
 
   try {
     window.clearTimeout(userSyncTimer)
@@ -9947,6 +10573,10 @@ function renderTopicTracker() {
       const hasTopicData = attempted > 0
       const percent = hasTopicData ? Math.round((100 * correct) / attempted) : 0
       const capMeta = getTopicCapabilityMeta(result)
+      const topicEligible = (typeof getEligibleTopicCount === 'function' ? getEligibleTopicCount(d.category, topic, activeYear) : 1) > 0
+      const minTopicYear = !topicEligible && typeof getTopicMinYear === 'function'
+        ? (getTopicMinYear(d.category, topic) || 2)
+        : null
       const tDiag = formatBaselineComparison(
         correct,
         attempted,
@@ -9960,12 +10590,15 @@ function renderTopicTracker() {
       } else if (hasTopicData && attempted < BASELINE_ATTEMPTS) {
         diagBadge = `<span class="tracker-topic-baseline is-flat" title="Answer ${BASELINE_ATTEMPTS} questions in this topic to finish calibrating your starting score">${attempted} of ${BASELINE_ATTEMPTS} baseline</span>`
       }
+      const capBadge = !topicEligible && minTopicYear
+        ? `<span class="tracker-cap-badge is-year-locked">${esc(getAcademicYearMeta(minTopicYear).shortLabel.toUpperCase())}+ LOCK</span>`
+        : `<span class="tracker-cap-badge badge-${esc(capMeta.tone)}">${esc(capMeta.label)}</span>`
       const countText = `${correct}/${attempted}`
       const pctText = hasTopicData ? `${percent}%` : '—'
-      return `<div class="tracker-topic state-${esc(capMeta.tone)}${hasTopicData ? '' : ' is-unattempted'}">
+      return `<div class="tracker-topic state-${esc(capMeta.tone)}${hasTopicData ? '' : ' is-unattempted'}${!topicEligible ? ' is-year-locked' : ''}">
         <div class="tracker-topic-title">
           <span class="tracker-topic-name">${esc(topic)}</span>
-          <span class="tracker-cap-badge badge-${esc(capMeta.tone)}">${esc(capMeta.label)}</span>
+          ${capBadge}
           ${diagBadge}
         </div>
         <div class="tracker-bar state-${esc(capMeta.tone)}" role="progressbar" aria-label="${esc(`${topic} accuracy`)}" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${percent}%"></i></div>
@@ -10223,8 +10856,6 @@ const questsHudBtnEl = document.getElementById('questsHudButton')
 if (questsHudBtnEl) questsHudBtnEl.addEventListener('click', () => window.ByteboundQuests?.openOverlay?.())
 const cratesHudBtnEl = document.getElementById('cratesHudButton')
 if (cratesHudBtnEl) cratesHudBtnEl.addEventListener('click', () => window.ByteboundQuests?.openSupplyCrateModal?.())
-const playerTitleSlotEl = document.getElementById('playerTitleSlot')
-if (playerTitleSlotEl) playerTitleSlotEl.addEventListener('click', () => window.ByteboundQuests?.openOverlay?.(3))
 const spEarnedBannerEl = document.getElementById('spEarnedBanner')
 if (spEarnedBannerEl) spEarnedBannerEl.addEventListener('click', () => {
   spEarnedBannerEl.hidden = true
@@ -10628,6 +11259,7 @@ document.getElementById('resetConfirmOverlay')?.addEventListener('click', (event
 })
 window.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return
+  if (event.defaultPrevented || window.ByteboundIcons?.isOpen?.() || window.ByteboundRank?.isOpen?.()) return
   if (typeof window.ByteboundTutorial?.interceptEscape === 'function') {
     if (window.ByteboundTutorial.interceptEscape(event)) return
   }
@@ -10952,6 +11584,8 @@ function clearPlayerLocalCache(profileKey) {
       `bytebound-academic-year-v1:${profileKey}`,
       `bytebound-quests-v1:${profileKey}`,
       `bytebound-avatar:${profileKey}`,
+      `bytebound-unlocked-icons:${profileKey}`,
+      `bytebound-rank-v1:${profileKey}`,
       `bytebound-reset-at-v1:${encodeURIComponent(profileKey)}`
     )
   }
@@ -11373,6 +12007,8 @@ function enterAuthenticatedSession(user, sessionToken, provider, sessionOptions 
     selectAcademicYearProfile(profileId)
   }
   window.ByteboundQuests?.selectProfile?.(profileId)
+  window.ByteboundRank?.selectProfile?.(profileId, user?.review_store)
+  window.ByteboundIcons?.selectProfile?.(profileId, user?.review_store)
   const hasServerYear = Number.isInteger(Number(user?.review_store?.academicYear)) &&
     Number(user.review_store.academicYear) >= 1 && Number(user.review_store.academicYear) <= 4
   if (hasServerYear && typeof setActiveAcademicYear === 'function') {
@@ -11930,6 +12566,8 @@ function switchPlayerProfile() {
   window.ByteboundTutorial?.onProfileSwitch?.()
   window.ByteboundQuests?.stopHubAutoSwipe?.()
   window.ByteboundQuests?.closeOverlay?.()
+  window.ByteboundIcons?.closeModal?.({ restoreFocus: false })
+  window.ByteboundRank?.closeModal?.({ restoreFocus: false })
   if (typeof hideUiHoverBubble === 'function') hideUiHoverBubble()
   setNavMenuOpen(false)
   if (!practiceRunActive && hasRecordableGameplayRun() && activeAuthProvider === 'supabase') {

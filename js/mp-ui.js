@@ -1,90 +1,41 @@
 // Pixel-art avatar renderer, L4D-inspired 1v1 Multiplayer Lobby UI, and 1v1 Match coordinator hooks.
 (function (global) {
-  const AVATAR_PALETTES = {
+  const FALLBACK_PALETTES = {
     cpu: { label: 'Silicon Architect (CPU)', bg: '#171d1f', frame: '#f2bb61', light: '#ffe0a0', core: '#6fe3e8', dark: '#24292c' },
     terminal: { label: 'Root SysAdmin (Terminal)', bg: '#121b18', frame: '#7fd49a', light: '#b7ffce', core: '#3e7a56', dark: '#0d1412' },
     shield: { label: 'SecOps Analyst (Firewall)', bg: '#131d22', frame: '#6fe3e8', light: '#effcff', core: '#f2bb61', dark: '#1e3844' },
     database: { label: 'Cloud DBA (Server Rack)', bg: '#1d1517', frame: '#e8706a', light: '#ffd27a', core: '#7fd49a', dark: '#2f1d20' },
   };
 
-  const LEGACY_AVATAR_MAP = {
-    gold: 'cpu',
-    emerald: 'terminal',
-    cyan: 'shield',
-    crimson: 'database',
-  };
+  function getAvatarPalettes() {
+    return global.ByteboundPixelAvatar?.AVATAR_PALETTES || FALLBACK_PALETTES;
+  }
 
   function resolveAvatarKey(key) {
-    if (AVATAR_PALETTES[key]) return key;
-    if (LEGACY_AVATAR_MAP[key]) return LEGACY_AVATAR_MAP[key];
-    return 'cpu';
+    if (global.ByteboundIcons?.resolveIconKey) {
+      return global.ByteboundIcons.resolveIconKey(key);
+    }
+    const palettes = getAvatarPalettes();
+    return palettes[key] ? key : 'cpu';
   }
 
   function avatarKeyForName(name) {
-    const keys = Object.keys(AVATAR_PALETTES);
-    let hash = 0;
-    const str = String(name || 'player');
-    for (let i = 0; i < str.length; i++) {
-      hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+    if (global.ByteboundIcons?.defaultIconForName) {
+      return global.ByteboundIcons.defaultIconForName(name);
     }
-    return keys[hash % keys.length];
+    return 'cpu';
   }
 
-  function renderPixelAvatar(rawKey, size = 40) {
+  function renderPixelAvatar(rawKey, size = 40, frameId = '') {
+    if (global.ByteboundIcons?.renderFramedIconHtml) {
+      return global.ByteboundIcons.renderFramedIconHtml(rawKey, size, { frameId });
+    }
+    if (global.ByteboundIcons?.renderIconSvg) {
+      return global.ByteboundIcons.renderIconSvg(rawKey, size);
+    }
     const key = resolveAvatarKey(rawKey);
-    const pal = AVATAR_PALETTES[key];
-    if (key === 'terminal') {
-      return `<svg class="mp-avatar-svg" width="${size}" height="${size}" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
-        <rect width="8" height="8" fill="${pal.bg}"/>
-        <rect x="0" y="1" width="8" height="6" fill="${pal.frame}"/>
-        <rect x="1" y="2" width="6" height="4" fill="${pal.dark}"/>
-        <rect x="1" y="2" width="1" height="1" fill="${pal.light}"/>
-        <rect x="2" y="3" width="1" height="1" fill="${pal.light}"/>
-        <rect x="1" y="4" width="1" height="1" fill="${pal.light}"/>
-        <rect x="4" y="4" width="2" height="1" fill="${pal.frame}"/>
-      </svg>`;
-    }
-    if (key === 'shield') {
-      return `<svg class="mp-avatar-svg" width="${size}" height="${size}" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
-        <rect width="8" height="8" fill="${pal.bg}"/>
-        <rect x="1" y="1" width="6" height="4" fill="${pal.frame}"/>
-        <rect x="2" y="5" width="4" height="1" fill="${pal.frame}"/>
-        <rect x="3" y="6" width="2" height="1" fill="${pal.light}"/>
-        <rect x="2" y="2" width="4" height="3" fill="${pal.dark}"/>
-        <rect x="3" y="2" width="2" height="1" fill="${pal.core}"/>
-        <rect x="3" y="3" width="2" height="2" fill="${pal.core}"/>
-      </svg>`;
-    }
-    if (key === 'database') {
-      return `<svg class="mp-avatar-svg" width="${size}" height="${size}" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
-        <rect width="8" height="8" fill="${pal.bg}"/>
-        <rect x="1" y="1" width="6" height="1" fill="${pal.frame}"/>
-        <rect x="1" y="2" width="6" height="1" fill="${pal.dark}"/>
-        <rect x="5" y="1" width="1" height="1" fill="${pal.core}"/>
-        <rect x="1" y="3" width="6" height="1" fill="${pal.frame}"/>
-        <rect x="1" y="4" width="6" height="1" fill="${pal.dark}"/>
-        <rect x="5" y="3" width="1" height="1" fill="${pal.light}"/>
-        <rect x="1" y="5" width="6" height="1" fill="${pal.frame}"/>
-        <rect x="1" y="6" width="6" height="1" fill="${pal.dark}"/>
-        <rect x="5" y="5" width="1" height="1" fill="${pal.core}"/>
-      </svg>`;
-    }
-    // Default: 'cpu' microchip
-    return `<svg class="mp-avatar-svg" width="${size}" height="${size}" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
-      <rect width="8" height="8" fill="${pal.bg}"/>
-      <rect x="2" y="0" width="1" height="1" fill="${pal.frame}"/>
-      <rect x="5" y="0" width="1" height="1" fill="${pal.frame}"/>
-      <rect x="2" y="7" width="1" height="1" fill="${pal.frame}"/>
-      <rect x="5" y="7" width="1" height="1" fill="${pal.frame}"/>
-      <rect x="0" y="2" width="1" height="1" fill="${pal.frame}"/>
-      <rect x="0" y="5" width="1" height="1" fill="${pal.frame}"/>
-      <rect x="7" y="2" width="1" height="1" fill="${pal.frame}"/>
-      <rect x="7" y="5" width="1" height="1" fill="${pal.frame}"/>
-      <rect x="1" y="1" width="6" height="6" fill="${pal.frame}"/>
-      <rect x="2" y="2" width="4" height="4" fill="${pal.dark}"/>
-      <rect x="3" y="3" width="2" height="2" fill="${pal.core}"/>
-      <rect x="2" y="2" width="1" height="1" fill="${pal.light}"/>
-    </svg>`;
+    const pal = FALLBACK_PALETTES[key] || FALLBACK_PALETTES.cpu;
+    return `<svg class="mp-avatar-svg" width="${size}" height="${size}" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect width="8" height="8" fill="${pal.bg}"/><rect x="1" y="1" width="6" height="6" fill="${pal.frame}"/><rect x="2" y="2" width="4" height="4" fill="${pal.dark}"/><rect x="3" y="3" width="2" height="2" fill="${pal.core}"/></svg>`;
   }
 
   function renderNetworkNodeIcon(size = 40) {
@@ -156,6 +107,27 @@
 
       this.matchmaking.subscribe((snap) => {
         this.snapshot = snap;
+        const rememberPeer = (name, avatar, frameId, titleId, rankId) => {
+          if (!name) return;
+          if (avatar) global.ByteboundIcons?.rememberPlayerIcon?.(name, avatar);
+          if (frameId !== undefined) global.ByteboundIcons?.rememberPlayerFrame?.(name, frameId);
+          if (titleId) global.ByteboundQuests?.rememberPlayerTitle?.(name, titleId);
+          if (rankId) global.ByteboundRank?.rememberPlayerRank?.(name, rankId);
+        };
+        for (const p of (snap.players || [])) {
+          if (!p?.isSelf) rememberPeer(p.username, p.avatar, p.frameId, p.titleId, p.rankId);
+        }
+        for (const r of (snap.publicRooms || [])) {
+          rememberPeer(r.hostName, r.hostAvatar, r.hostFrameId, r.hostTitleId, r.hostRankId);
+        }
+        if (snap.currentRoom?.host) {
+          const h = snap.currentRoom.host;
+          if (h.clientId !== snap.selfClientId) rememberPeer(h.username, h.avatar, h.frameId, h.titleId, h.rankId);
+        }
+        if (snap.currentRoom?.guest) {
+          const g = snap.currentRoom.guest;
+          if (g.clientId !== snap.selfClientId) rememberPeer(g.username, g.avatar, g.frameId, g.titleId, g.rankId);
+        }
         if (snap.currentRoom && this.subview !== 'room') {
           this.subview = 'room';
         } else if (!snap.currentRoom && this.subview === 'room') {
@@ -175,6 +147,7 @@
     }
 
     initIdentity(username, { autoConnect = false } = {}) {
+      const equippedFromGeneral = global.ByteboundIcons?.getEquippedIconId?.();
       const storedAvatar = (() => {
         try {
           return localStorage.getItem(`bytebound-avatar:${String(username || '').toLowerCase()}`);
@@ -182,19 +155,109 @@
           return null;
         }
       })();
-      this.selectedAvatar = storedAvatar ? resolveAvatarKey(storedAvatar) : avatarKeyForName(username);
+      this.selectedAvatar = equippedFromGeneral
+        ? resolveAvatarKey(equippedFromGeneral)
+        : (storedAvatar ? resolveAvatarKey(storedAvatar) : avatarKeyForName(username));
+      const equippedFrameId = global.ByteboundIcons?.getEquippedFrameId?.() ?? '';
       const equippedTitleId = global.ByteboundQuests?.getEquippedTitleId?.() || '';
+      const currentRankId = global.ByteboundRank?.getCurrentRankId?.() || 'newbie';
       if (this.network?.localProfile) {
         this.network.localProfile.username = username || 'Knight';
         this.network.localProfile.avatar = this.selectedAvatar;
+        this.network.localProfile.frameId = equippedFrameId;
         this.network.localProfile.titleId = equippedTitleId;
+        this.network.localProfile.rankId = currentRankId;
       }
       if (!autoConnect) return Promise.resolve(false);
       return this.matchmaking.initPlayer({
         username: username || 'Knight',
         avatar: this.selectedAvatar,
+        frameId: equippedFrameId,
         titleId: equippedTitleId,
+        rankId: currentRankId,
       });
+    }
+
+    async syncExternalAvatar(rawKey, { silentBroadcast = false } = {}) {
+      this.selectedAvatar = resolveAvatarKey(rawKey);
+      if (this.network?.localProfile) {
+        this.network.localProfile.avatar = this.selectedAvatar;
+      }
+      const room = this.snapshot?.currentRoom;
+      if (room) {
+        if (this.matchmaking?.role === 'host' && room.host) room.host.avatar = this.selectedAvatar;
+        if (this.matchmaking?.role === 'guest' && room.guest) room.guest.avatar = this.selectedAvatar;
+      }
+      if (!silentBroadcast && this.matchmaking?.setProfile) {
+        try {
+          await this.matchmaking.setProfile({ avatar: this.selectedAvatar });
+        } catch {}
+      }
+      if (this.isOpen) {
+        this.render({ force: true });
+      }
+    }
+
+    async syncExternalFrame(frameId = '', { silentBroadcast = false } = {}) {
+      const clean = global.ByteboundIcons?.resolveKnownFrameKey
+        ? global.ByteboundIcons.resolveKnownFrameKey(frameId)
+        : String(frameId || '').trim().toLowerCase();
+      if (this.network?.localProfile) {
+        this.network.localProfile.frameId = clean;
+      }
+      const room = this.snapshot?.currentRoom;
+      if (room) {
+        if (this.matchmaking?.role === 'host' && room.host) room.host.frameId = clean;
+        if (this.matchmaking?.role === 'guest' && room.guest) room.guest.frameId = clean;
+      }
+      if (!silentBroadcast && this.matchmaking?.setProfile) {
+        try {
+          await this.matchmaking.setProfile({ frameId: clean });
+        } catch {}
+      }
+      if (this.isOpen) {
+        this.render({ force: true });
+      }
+    }
+
+    resolveSlotFrame(explicitFrameId, username, isSelf = false) {
+      if (explicitFrameId !== undefined && explicitFrameId !== null) {
+        return global.ByteboundIcons?.resolveKnownFrameKey
+          ? global.ByteboundIcons.resolveKnownFrameKey(explicitFrameId)
+          : String(explicitFrameId || '').trim().toLowerCase();
+      }
+      if (isSelf) {
+        return global.ByteboundIcons?.getEquippedFrameId?.() ?? '';
+      }
+      return global.ByteboundIcons?.getPlayerFrame?.(username) || '';
+    }
+
+    async syncExternalRank(rankId, { silentBroadcast = false } = {}) {
+      const clean = String(rankId || '').trim().toLowerCase() || (global.ByteboundRank?.getCurrentRankId?.() || 'newbie');
+      if (this.network?.localProfile) {
+        this.network.localProfile.rankId = clean;
+      }
+      const room = this.snapshot?.currentRoom;
+      if (room) {
+        if (this.matchmaking?.role === 'host' && room.host) room.host.rankId = clean;
+        if (this.matchmaking?.role === 'guest' && room.guest) room.guest.rankId = clean;
+      }
+      if (!silentBroadcast && this.matchmaking?.setProfile) {
+        try {
+          await this.matchmaking.setProfile({ rankId: clean });
+        } catch {}
+      }
+      if (this.isOpen) {
+        this.render({ force: true });
+      }
+    }
+
+    renderPlayerRankHtml(explicitRankId, username, { isSelf = false, compact = true, showTier = false } = {}) {
+      const rankId = explicitRankId
+        || (isSelf ? global.ByteboundRank?.getCurrentRankId?.() : global.ByteboundRank?.getPlayerRankId?.(username))
+        || '';
+      if (!rankId || !global.ByteboundRank?.renderRankBadgeHtml) return '';
+      return global.ByteboundRank.renderRankBadgeHtml(rankId, { compact, showTier });
     }
 
     async open(initialSubview = 'browser') {
@@ -238,8 +301,18 @@
       if (!this.overlay) return;
 
       this.overlay.addEventListener('click', async (event) => {
-        const target = event.target.closest('button, [data-mp-nav], [data-mp-act], [data-mp-join-public], [data-mp-visibility], [data-mp-avatar], [data-mp-invite]');
+        const target = event.target.closest('button, [data-mp-nav], [data-mp-act], [data-mp-join-public], [data-mp-visibility], [data-mp-avatar], [data-mp-open-icons], [data-mp-open-rank], [data-mp-invite]');
         if (!target) return;
+
+        if (target.dataset.mpOpenIcons) {
+          global.ByteboundIcons?.openModal?.(target);
+          return;
+        }
+
+        if (target.dataset.mpOpenRank) {
+          global.ByteboundRank?.openModal?.(target);
+          return;
+        }
 
         if (target.dataset.mpNav) {
           this.joinError = '';
@@ -258,14 +331,21 @@
           return;
         }
 
-        if (target.dataset.mpAvatar && AVATAR_PALETTES[target.dataset.mpAvatar]) {
-          this.selectedAvatar = target.dataset.mpAvatar;
-          try {
-            const name = global.activePlayerName || 'Knight';
-            localStorage.setItem(`bytebound-avatar:${name.toLowerCase()}`, this.selectedAvatar);
-          } catch {}
-          await this.matchmaking.setProfile({ avatar: this.selectedAvatar });
-          this.render();
+        if (target.dataset.mpAvatar) {
+          const palettes = getAvatarPalettes();
+          if (palettes[target.dataset.mpAvatar]) {
+            if (global.ByteboundIcons?.equipIcon) {
+              global.ByteboundIcons.equipIcon(target.dataset.mpAvatar);
+            } else {
+              this.selectedAvatar = target.dataset.mpAvatar;
+              try {
+                const name = global.activePlayerName || 'Knight';
+                localStorage.setItem(`bytebound-avatar:${name.toLowerCase()}`, this.selectedAvatar);
+              } catch {}
+              await this.matchmaking.setProfile({ avatar: this.selectedAvatar });
+              this.render();
+            }
+          }
           return;
         }
 
@@ -413,11 +493,14 @@
     }
 
     renderHeader() {
-      const avatarButtons = Object.entries(AVATAR_PALETTES).map(([key, pal]) => `
-        <button type="button" class="mp-avatar-choice ${this.selectedAvatar === key ? 'is-selected' : ''}" data-mp-avatar="${key}" title="${escHtml(pal.label)}" aria-pressed="${this.selectedAvatar === key}">
-          ${renderPixelAvatar(key, 24)}
-        </button>
-      `).join('');
+      const currentMeta = global.ByteboundIcons?.BY_ID?.[resolveAvatarKey(this.selectedAvatar)] || null;
+      const currentLabel = currentMeta?.name || getAvatarPalettes()[resolveAvatarKey(this.selectedAvatar)]?.label || 'Player Icon';
+      const selfFrameId = global.ByteboundIcons?.getEquippedFrameId?.() ?? (this.network?.localProfile?.frameId || '');
+      const rankApi = global.ByteboundRank;
+      const rankId = rankApi?.getCurrentRankId?.() || this.network?.localProfile?.rankId || 'newbie';
+      const rankMeta = rankApi?.TIER_BY_ID?.[rankId] || rankApi?.TIERS?.[0] || null;
+      const rankSvg = rankApi?.renderRankSvg && rankMeta ? rankApi.renderRankSvg(rankMeta, 26) : '';
+      const rankRoman = (rankApi?.ROMAN && rankMeta) ? (rankApi.ROMAN[rankMeta.index] || rankMeta.index + 1) : 'I';
 
       const inRoom = Boolean(this.snapshot.currentRoom);
       return `
@@ -431,10 +514,30 @@
             </div>
           </div>
           <div class="mp-header-tools">
-            <div class="mp-avatar-picker" aria-label="Select IT specialization icon">
-              <span class="mp-avatar-label">IT SPECIALIZATION</span>
-              <div class="mp-avatar-choices">${avatarButtons}</div>
-            </div>
+            ${rankMeta ? `
+              <button
+                type="button"
+                class="mp-rank-trigger"
+                data-mp-open-rank="1"
+                data-rank-id="${escHtml(rankMeta.id)}"
+                style="--rank-color:${escHtml(rankMeta.color)};--rank-glow:${escHtml(rankMeta.glow)};"
+                title="Inspect Competitive Rank Ladder"
+                aria-label="Inspect Rank Ladder (${escHtml(rankMeta.name)})"
+              >
+                <span class="mp-rank-trigger-crest" aria-hidden="true">${rankSvg}</span>
+                <span class="mp-rank-trigger-copy">
+                  <small>TIER ${escHtml(String(rankRoman))}</small>
+                  <strong>${escHtml(rankMeta.name.toUpperCase())}</strong>
+                </span>
+              </button>
+            ` : ''}
+            <button type="button" class="mp-icon-trigger" data-mp-open-icons="1" title="Open General Player Icon & Frame Changer" aria-label="Change Player Icon & Frame">
+              ${renderPixelAvatar(this.selectedAvatar, 28, selfFrameId)}
+              <span class="mp-icon-trigger-copy">
+                <strong>${escHtml(currentLabel)}</strong>
+                <small>Customize →</small>
+              </span>
+            </button>
             <div class="mp-header-actions">
               ${!inRoom ? `
                 <button type="button" class="mp-btn is-gold ${this.subview === 'host' ? 'is-active' : ''}" data-mp-nav="host">Host Game</button>
@@ -462,12 +565,15 @@
     renderInviteBanner() {
       const inv = this.snapshot.incomingInvite;
       if (!inv) return '';
+      const invFrameId = this.resolveSlotFrame(inv.hostFrameId, inv.hostName, false);
+      const invRankHtml = this.renderPlayerRankHtml(inv.hostRankId, inv.hostName, { compact: true });
+      const invTitleHtml = global.ByteboundQuests?.renderTitleBadgeHtml?.(inv.hostTitleId || global.ByteboundQuests?.getPlayerTitle?.(inv.hostName), { compact: true }) || '';
       return `
         <div class="mp-invite-banner" role="alert" aria-live="assertive">
           <div class="mp-invite-banner-info">
-            ${renderPixelAvatar(inv.hostAvatar, 34)}
+            ${renderPixelAvatar(inv.hostAvatar, 34, invFrameId)}
             <div>
-              <strong>Match Invitation from ${escHtml(inv.hostName || 'Host')}</strong>
+              <strong>Match Invitation from ${escHtml(inv.hostName || 'Host')} ${invRankHtml}${invTitleHtml}</strong>
               <small>${escHtml(inv.arenaName || 'Cyber Arena')} · ${escHtml(formatYearShort(inv.yearLevel))} · ${inv.visibility === 'private' ? 'Private' : 'Public'} Room ${escHtml(inv.roomCode)}</small>
             </div>
           </div>
@@ -485,21 +591,28 @@
       const waitingPlayers = players.filter((p) => !p.isSelf && (p.status || 'Available') === 'Available');
 
       const roomsHtml = publicRooms.length
-        ? publicRooms.map((r) => `
-          <article class="mp-room-row" data-room-code="${escHtml(r.code)}">
-            <div class="mp-room-host">
-              ${renderPixelAvatar(r.hostAvatar, 38)}
-              <div>
-                <strong>${escHtml(r.hostName)}'s Room ${global.ByteboundQuests?.renderTitleBadgeHtml?.(r.hostTitleId || global.ByteboundQuests?.getPlayerTitle?.(r.hostName), { compact: true }) || ''}</strong>
-                <small>${escHtml(r.arenaName)} · ${escHtml(r.category === 'ALL' ? 'All Disciplines' : r.category)} · ${escHtml(formatYearShort(r.yearLevel))} · Code ${escHtml(r.code)}</small>
-              </div>
-            </div>
-            <div class="mp-room-meta">
-              <span class="mp-room-status">1/2 · OPEN</span>
-              <button type="button" class="mp-btn is-gold" data-mp-join-public="${escHtml(r.code)}" ${r.hostClientId === this.snapshot.selfClientId ? 'disabled' : ''}>Join</button>
-            </div>
-          </article>
-        `).join('')
+        ? publicRooms.map((r) => {
+            const isHostSelf = r.hostClientId === this.snapshot.selfClientId;
+            const hostFrameId = this.resolveSlotFrame(r.hostFrameId, r.hostName, isHostSelf);
+            const rankHtml = this.renderPlayerRankHtml(r.hostRankId, r.hostName, { isSelf: isHostSelf, compact: true });
+            const titleHtml = global.ByteboundQuests?.renderTitleBadgeHtml?.(r.hostTitleId || (isHostSelf ? global.ByteboundQuests?.getEquippedTitleId?.() : global.ByteboundQuests?.getPlayerTitle?.(r.hostName)), { compact: true }) || '';
+            return `
+              <article class="mp-room-row" data-room-code="${escHtml(r.code)}">
+                <div class="mp-room-host">
+                  ${renderPixelAvatar(r.hostAvatar, 38, hostFrameId)}
+                  <div>
+                    <strong>${escHtml(r.hostName)}'s Room</strong>
+                    ${(rankHtml || titleHtml) ? `<div class="mp-inline-badges">${rankHtml}${titleHtml}</div>` : ''}
+                    <small>${escHtml(r.arenaName)} · ${escHtml(r.category === 'ALL' ? 'All Disciplines' : r.category)} · ${escHtml(formatYearShort(r.yearLevel))} · Code ${escHtml(r.code)}</small>
+                  </div>
+                </div>
+                <div class="mp-room-meta">
+                  <span class="mp-room-status">1/2 · OPEN</span>
+                  <button type="button" class="mp-btn is-gold" data-mp-join-public="${escHtml(r.code)}" ${isHostSelf ? 'disabled' : ''}>Join</button>
+                </div>
+              </article>
+            `;
+          }).join('')
         : `
           <div class="mp-empty">
             <strong>No open public rooms right now.</strong>
@@ -512,12 +625,16 @@
         ? players.map((p) => {
             const isAvailable = !p.isSelf && (p.status || 'Available') === 'Available';
             const alreadyInvited = invitedSet.has(p.clientId);
+            const frameId = this.resolveSlotFrame(p.frameId, p.username, p.isSelf);
+            const rankHtml = this.renderPlayerRankHtml(p.rankId, p.username, { isSelf: p.isSelf, compact: true });
+            const titleHtml = global.ByteboundQuests?.renderTitleBadgeHtml?.(p.titleId || (p.isSelf ? global.ByteboundQuests?.getEquippedTitleId?.() : global.ByteboundQuests?.getPlayerTitle?.(p.username)), { compact: true }) || '';
             return `
               <div class="mp-player-row ${p.isSelf ? 'is-self' : ''}">
                 <div class="mp-player-id">
-                  ${renderPixelAvatar(p.avatar, 32)}
+                  ${renderPixelAvatar(p.avatar, 32, frameId)}
                   <div>
-                    <strong>${escHtml(p.username)} ${global.ByteboundQuests?.renderTitleBadgeHtml?.(p.titleId || global.ByteboundQuests?.getPlayerTitle?.(p.username), { compact: true }) || ''}${p.isSelf ? ' <small>(YOU)</small>' : ''}</strong>
+                    <strong>${escHtml(p.username)}${p.isSelf ? ' <small>(YOU)</small>' : ''}</strong>
+                    ${(rankHtml || titleHtml) ? `<div class="mp-inline-badges">${rankHtml}${titleHtml}</div>` : ''}
                     <small>${p.roomCode ? `Room ${escHtml(p.roomCode)}` : 'Lobby Browser'}</small>
                   </div>
                 </div>
@@ -624,21 +741,28 @@
     renderJoinView() {
       const { publicRooms, isBusy } = this.snapshot;
       const roomsHtml = publicRooms.length
-        ? publicRooms.map((r) => `
-          <article class="mp-room-row" data-room-code="${escHtml(r.code)}">
-            <div class="mp-room-host">
-              ${renderPixelAvatar(r.hostAvatar, 36)}
-              <div>
-                <strong>${escHtml(r.hostName)} ${global.ByteboundQuests?.renderTitleBadgeHtml?.(r.hostTitleId || global.ByteboundQuests?.getPlayerTitle?.(r.hostName), { compact: true }) || ''}</strong>
-                <small>${escHtml(r.arenaName)} · ${escHtml(r.category === 'ALL' ? 'All' : r.category)} · ${escHtml(formatYearShort(r.yearLevel))}</small>
-              </div>
-            </div>
-            <div class="mp-room-meta">
-              <span class="mp-room-status">1/2 · WAITING</span>
-              <button type="button" class="mp-btn is-gold" data-mp-join-public="${escHtml(r.code)}" ${isBusy ? 'disabled' : ''}>Join</button>
-            </div>
-          </article>
-        `).join('')
+        ? publicRooms.map((r) => {
+            const isHostSelf = r.hostClientId === this.snapshot.selfClientId;
+            const hostFrameId = this.resolveSlotFrame(r.hostFrameId, r.hostName, isHostSelf);
+            const rankHtml = this.renderPlayerRankHtml(r.hostRankId, r.hostName, { isSelf: isHostSelf, compact: true });
+            const titleHtml = global.ByteboundQuests?.renderTitleBadgeHtml?.(r.hostTitleId || (isHostSelf ? global.ByteboundQuests?.getEquippedTitleId?.() : global.ByteboundQuests?.getPlayerTitle?.(r.hostName)), { compact: true }) || '';
+            return `
+              <article class="mp-room-row" data-room-code="${escHtml(r.code)}">
+                <div class="mp-room-host">
+                  ${renderPixelAvatar(r.hostAvatar, 36, hostFrameId)}
+                  <div>
+                    <strong>${escHtml(r.hostName)}</strong>
+                    ${(rankHtml || titleHtml) ? `<div class="mp-inline-badges">${rankHtml}${titleHtml}</div>` : ''}
+                    <small>${escHtml(r.arenaName)} · ${escHtml(r.category === 'ALL' ? 'All' : r.category)} · ${escHtml(formatYearShort(r.yearLevel))}</small>
+                  </div>
+                </div>
+                <div class="mp-room-meta">
+                  <span class="mp-room-status">1/2 · WAITING</span>
+                  <button type="button" class="mp-btn is-gold" data-mp-join-public="${escHtml(r.code)}" ${isBusy ? 'disabled' : ''}>Join</button>
+                </div>
+              </article>
+            `;
+          }).join('')
         : '<p class="mp-empty-inline">No public rooms currently open. Ask your opponent for a Private Invitation Code or host a new room.</p>';
 
       return `
@@ -704,12 +828,15 @@
           `;
         }
         const isYou = slot.clientId === this.snapshot.selfClientId;
+        const frameId = this.resolveSlotFrame(slot.frameId, slot.username, isYou);
+        const rankHtml = this.renderPlayerRankHtml(slot.rankId, slot.username, { isSelf: isYou, compact: false, showTier: true });
+        const titleHtml = global.ByteboundQuests?.renderTitleBadgeHtml?.(slot.titleId || (isYou ? global.ByteboundQuests?.getEquippedTitleId?.() : global.ByteboundQuests?.getPlayerTitle?.(slot.username)), { compact: true }) || '';
         return `
           <article class="mp-slot-card ${slot.ready ? 'is-ready' : ''} ${isYou ? 'is-you' : ''}">
             <span class="mp-slot-role">${escHtml(slotTitle)}${isYou ? ' · YOU' : ''}</span>
-            <div class="mp-slot-avatar">${renderPixelAvatar(slot.avatar, 64)}</div>
+            <div class="mp-slot-avatar">${renderPixelAvatar(slot.avatar, 64, frameId)}</div>
             <strong class="mp-slot-name">${escHtml(slot.username)}</strong>
-            ${global.ByteboundQuests?.renderTitleBadgeHtml?.(slot.titleId || (isYou ? global.ByteboundQuests?.getEquippedTitleId?.() : global.ByteboundQuests?.getPlayerTitle?.(slot.username)), { compact: true }) || ''}
+            ${(rankHtml || titleHtml) ? `<div class="mp-slot-badges">${rankHtml}${titleHtml}</div>` : ''}
             <small class="mp-slot-conn ${slot.connected ? 'is-up' : 'is-down'}">${slot.connected ? 'CONNECTED' : 'DISCONNECTED'}</small>
             <span class="mp-ready-pill ${slot.ready ? 'is-ready' : 'is-not-ready'}">${slot.ready ? 'READY' : 'NOT READY'}</span>
           </article>
@@ -792,13 +919,18 @@
                 </div>
                 ${waitingPlayers.length
                   ? `<div class="mp-room-invite-list">
-                      ${waitingPlayers.map((p) => `
-                        <div class="mp-room-invite-chip">
-                          ${renderPixelAvatar(p.avatar, 24)}
-                          <span>${escHtml(p.username)}</span>
-                          <button type="button" class="mp-btn is-gold mp-btn-sm" data-mp-invite="${escHtml(p.clientId)}">${invitedSet.has(p.clientId) ? 'Re-Invite' : 'Invite'}</button>
-                        </div>
-                      `).join('')}
+                      ${waitingPlayers.map((p) => {
+                        const rankHtml = this.renderPlayerRankHtml(p.rankId, p.username, { compact: true });
+                        const frameId = this.resolveSlotFrame(p.frameId, p.username, false);
+                        return `
+                          <div class="mp-room-invite-chip">
+                            ${renderPixelAvatar(p.avatar, 24, frameId)}
+                            <span>${escHtml(p.username)}</span>
+                            ${rankHtml}
+                            <button type="button" class="mp-btn is-gold mp-btn-sm" data-mp-invite="${escHtml(p.clientId)}">${invitedSet.has(p.clientId) ? 'Re-Invite' : 'Invite'}</button>
+                          </div>
+                        `;
+                      }).join('')}
                     </div>`
                   : '<p class="mp-room-invite-empty">No other players are currently waiting in the lobby browser. Share your invitation code or wait for a challenger.</p>'}
               </div>
@@ -861,5 +993,7 @@
   }
 
   global.MultiplayerUI = MultiplayerUI;
-  global.ByteboundPixelAvatar = { renderPixelAvatar, AVATAR_PALETTES };
+  if (!global.ByteboundPixelAvatar) {
+    global.ByteboundPixelAvatar = { renderPixelAvatar, AVATAR_PALETTES: FALLBACK_PALETTES };
+  }
 })(window);

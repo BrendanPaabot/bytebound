@@ -42,15 +42,6 @@
 
   const OVERLAY_PAGES = [
     ...QUEST_PAGES,
-    {
-      id: 'prestige',
-      index: 3,
-      themeClass: 'quest-theme-prestige',
-      eyebrow: 'PRESTIGE',
-      title: 'Titles & Crates',
-      subtitle: 'Equip prestige titles or inspect crates.',
-      badge: 'PRESTIGE',
-    },
   ];
 
   const PRESTIGE_TITLES = [
@@ -416,6 +407,25 @@
     return TITLE_BY_ID[map[key]] ? map[key] : '';
   }
 
+  function rememberPlayerTitle(playerName, titleId, { overwrite = false } = {}) {
+    const key = String(playerName || '').trim().toLowerCase();
+    const clean = String(titleId || '').trim();
+    if (!key) return;
+    if (!clean && !overwrite) return;
+    if (clean && !TITLE_BY_ID[clean]) return;
+    try {
+      const map = readTitleRegistry();
+      if (clean) {
+        if (map[key] === clean) return;
+        map[key] = clean;
+      } else {
+        if (!map[key]) return;
+        delete map[key];
+      }
+      localStorage.setItem(TITLE_REGISTRY_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
   function save() {
     try {
       localStorage.setItem(storageKeyFor(activeProfileId), JSON.stringify(store));
@@ -566,6 +576,10 @@
       save();
       if (typeof global.syncPlayerTitleUi === 'function') global.syncPlayerTitleUi();
     }
+    if (!silent) {
+      global.ByteboundIcons?.syncBadgeUi?.();
+      global.ByteboundIcons?.refreshModal?.();
+    }
     return unlockedNow;
   }
 
@@ -575,6 +589,11 @@
     store.equippedTitle = clean;
     save();
     if (typeof global.syncPlayerTitleUi === 'function') global.syncPlayerTitleUi();
+    global.ByteboundIcons?.syncBadgeUi?.();
+    global.ByteboundIcons?.refreshModal?.();
+    if (typeof global.syncLeaderboardPlayerCosmetics === 'function') {
+      global.syncLeaderboardPlayerCosmetics();
+    }
     const curDash = typeof dashboardView !== 'undefined' ? dashboardView : '';
     if (typeof global.renderDashboard === 'function' && (curDash === 'leaderboards' || curDash === 'settings')) {
       global.renderDashboard();
@@ -582,6 +601,9 @@
     if (global.mpUI?.network?.localProfile) {
       global.mpUI.network.localProfile.titleId = clean;
       global.mpUI.network.updatePresence?.({ titleId: clean });
+    }
+    if (typeof global.pushUserProfileToSupabase === 'function') {
+      Promise.resolve(global.pushUserProfileToSupabase()).catch(() => {});
     }
     syncAllUi();
     return true;
@@ -845,15 +867,17 @@
     const isMp = typeof multiplayerMatchActive !== 'undefined' && multiplayerMatchActive;
     const isPractice = typeof practiceRunActive !== 'undefined' && practiceRunActive;
     const inPlay = typeof playViewActive !== 'undefined' && playViewActive;
-    const crates = store.supplyCrates || 0;
+    const crates = Math.max(0, Number(store.supplyCrates) || 0);
     const relics = typeof hero !== 'undefined' ? (hero?.focusRelicCharges || 0) : 0;
-    const show = Boolean(inPlay && !isMp && !isPractice && (crates > 0 || relics > 0));
+    const show = Boolean(inPlay && !isMp && !isPractice && crates > 0);
     btn.hidden = !show;
-    btn.classList.toggle('has-crates', crates > 0);
-    if (textEl && show) {
-      textEl.textContent = crates > 0
+    btn.style.display = show ? '' : 'none';
+    btn.setAttribute('aria-hidden', show ? 'false' : 'true');
+    btn.classList.toggle('has-crates', show);
+    if (textEl) {
+      textEl.textContent = show
         ? `CRATES · ${crates}${relics > 0 ? ` (${relics}★)` : ''}`
-        : `RELIC · ${relics}`;
+        : 'CRATES · 0';
     }
   }
 
@@ -1061,14 +1085,12 @@
   function renderPageTabsHtml(activeIndex, scopeAttr) {
     const allQuests = buildQuestList();
     const pages = scopeAttr === 'quest-overlay' ? OVERLAY_PAGES : QUEST_PAGES;
-    const labels = { adaptive: 'Adaptive', bounties: 'Bounties', arena: 'Arena', prestige: 'Titles & Crates' };
+    const labels = { adaptive: 'Adaptive', bounties: 'Bounties', arena: 'Arena' };
     return pages.map((pg, idx) => {
-      const readyInPage = pg.id === 'prestige'
-        ? (store.supplyCrates || 0)
-        : allQuests.filter((q) => q.page === pg.id && !q.claimed && q.current >= q.target).length;
+      const readyInPage = allQuests.filter((q) => q.page === pg.id && !q.claimed && q.current >= q.target).length;
       return `<button type="button" class="quest-page-tab ${pg.themeClass}${activeIndex === idx ? ' is-active' : ''}" data-${scopeAttr}-page="${idx}" aria-pressed="${activeIndex === idx}">
         <span>${idx + 1}. ${esc(labels[pg.id] || pg.id)}</span>
-        ${readyInPage > 0 ? `<em class="quest-tab-badge" title="${pg.id === 'prestige' ? `${readyInPage} Supply Crate(s)` : `${readyInPage} ready to claim`}">${readyInPage}</em>` : ''}
+        ${readyInPage > 0 ? `<em class="quest-tab-badge" title="${readyInPage} ready to claim">${readyInPage}</em>` : ''}
       </button>`;
     }).join('');
   }
@@ -1182,12 +1204,11 @@
   function renderStreakBannerHtml() {
     const wildcardCount = typeof global.getWildcardSkillPoints === 'function' ? global.getWildcardSkillPoints() : 0;
     const streakCount = store.dailyStreak || 0;
-    const equippedHtml = store.equippedTitle ? renderTitleBadgeHtml(store.equippedTitle, { compact: true }) : '';
     return `<div class="quest-meta-strip">
       <div class="quest-streak-card">
         <span class="quest-streak-fire${streakCount > 0 ? ' is-ignited' : ''}" aria-hidden="true">${renderPixelFireSvg(streakCount)}</span>
         <div class="quest-streak-copy">
-          <strong>${streakCount}d Streak ${equippedHtml}</strong>
+          <strong>${streakCount}d Streak</strong>
           <small>Daily ${Math.min(3, store.dailyCompleted || 0)}/3 · Crates ${store.supplyCrates || 0}</small>
         </div>
       </div>
@@ -1372,55 +1393,7 @@
     syncHubWidgetDom({ slideOnly: true });
   }
 
-  function renderPrestigeWardrobeSlideHtml() {
-    const crates = store.supplyCrates || 0;
-    const relics = typeof hero !== 'undefined' ? (hero?.focusRelicCharges || 0) : 0;
-    const eligibleNow = isSoloCampaignCrateEligible();
-    const unlockedCount = PRESTIGE_TITLES.filter((t) => Boolean(store.unlockedTitles[t.id])).length;
-    const cardsHtml = PRESTIGE_TITLES.map((t) => {
-      const unlocked = Boolean(store.unlockedTitles[t.id]);
-      const equipped = unlocked && store.equippedTitle === t.id;
-      const actionBtn = equipped
-        ? `<button type="button" class="prestige-equip-btn is-equipped" data-equip-title="">Equipped ✓</button>`
-        : unlocked
-          ? `<button type="button" class="prestige-equip-btn" data-equip-title="${esc(t.id)}">Equip</button>`
-          : `<span class="prestige-lock-chip">Locked</span>`;
-      const footLeft = unlocked
-        ? `<small>${new Date(store.unlockedTitles[t.id]).toLocaleDateString()}</small>`
-        : `<small class="is-muted">${esc(t.category)}</small>`;
-      return `<article class="prestige-wardrobe-card${unlocked ? ' is-unlocked' : ' is-locked'}${equipped ? ' is-equipped' : ''}">
-        <div class="prestige-wardrobe-top">
-          ${renderTitleBadgeHtml(t.id)}
-          ${actionBtn}
-        </div>
-        <p class="prestige-wardrobe-req">${esc(t.requirement)}</p>
-        <div class="prestige-wardrobe-foot">
-          ${footLeft}
-        </div>
-      </article>`;
-    }).join('');
-
-    return `
-      <div class="crate-stash-bar">
-        <div class="crate-stash-copy">
-          <strong>▣ ${crates} Supply Crate${crates === 1 ? '' : 's'}${relics > 0 ? ` · ★ ${relics} Focus Relic` : ''}</strong>
-          <p>Solo run boons: +25 HP &amp; Mana, Bonus Card Draft, or 1/5 Exclusive Charge.</p>
-        </div>
-        ${eligibleNow && crates > 0
-          ? `<button type="button" class="quest-claim-btn" data-open-supply-crate>Open Crate</button>`
-          : `<span class="quest-status-chip">${crates > 0 ? 'Use CRATES in Solo Run' : 'Earn via Quests'}</span>`}
-      </div>
-      <div class="prestige-wardrobe-head">
-        <strong>Prestige Titles · ${unlockedCount}/${PRESTIGE_TITLES.length}</strong>
-        <small>Shown on Profile, Leaderboards &amp; 1v1 Arena</small>
-      </div>
-      <div class="prestige-wardrobe-grid">${cardsHtml}</div>`;
-  }
-
   function renderOverlaySlideBody(pg, allQuests) {
-    if (pg.id === 'prestige') {
-      return renderPrestigeWardrobeSlideHtml();
-    }
     const questsForPage = allQuests.filter((q) => q.page === pg.id);
     const canReroll = pg.id === 'adaptive' && !store.claimed.weak_topic_specialist && (store.progress.weak_topic_specialist || 0) === 0 && store.weakRerollDay !== localDayKey();
     const canBonusWeekly = pg.id !== 'adaptive' && canRefreshWeeklyPage(pg.id);
@@ -1443,7 +1416,6 @@
 
   function renderOverlayCycleLabel(pageId) {
     if (pageId === 'adaptive') return `Daily · ${getDailyResetCountdown()}`;
-    if (pageId === 'prestige') return 'Titles & Boons';
     return `Weekly · ${getWeeklyResetCountdown()}`;
   }
 
@@ -1550,24 +1522,43 @@
       bodyHtml = `<p class="crate-modal-empty">No Supply Crates remaining. Complete and claim any Quest to earn +1 Crate (and +1 Bonus Crate for 3/3 Daily Adaptive Quests)!</p>`;
     } else if (Array.isArray(crateDraftChoices) && crateDraftChoices.length) {
       const lib = typeof CARD_LIBRARY !== 'undefined' ? CARD_LIBRARY : {};
+      const deckTotal = typeof runDeck !== 'undefined' && Array.isArray(runDeck) ? runDeck.length : 5;
       const cardsHtml = crateDraftChoices.map((cardId) => {
         const card = lib[cardId];
         if (!card) return '';
-        const role = typeof global.getCardRoleMeta === 'function' ? global.getCardRoleMeta(card) : { tone: 'offense', label: 'CARD' };
+        const role = typeof global.getCardRoleMeta === 'function'
+          ? global.getCardRoleMeta(card)
+          : { tone: 'offense', category: 'attack', label: 'CARD', iconSvg: '' };
         const costLabel = typeof global.cardCostLabel === 'function' ? global.cardCostLabel(card, h) : `${card.cost || 0} MP`;
         const desc = typeof global.describeCard === 'function' ? global.describeCard(card, h) : card.text;
-        return `<button type="button" class="crate-draft-card card-tone-${esc(role.tone)}" data-crate-pick-card="${esc(cardId)}">
+        const isFree = Number(card.cost || 0) === 0;
+        const metaNote = card.cooldownTurns
+          ? `COOLDOWN ${card.cooldownTurns}T`
+          : 'ADDED TO DECK & DRAW PILE';
+        const catCls = role.category ? `is-cat-${esc(role.category)}` : 'is-cat-attack';
+        return `<button type="button" class="crate-draft-card ${catCls} card-tone-${esc(role.tone)}" data-crate-pick-card="${esc(cardId)}">
           <div class="crate-draft-head">
             <span class="crate-draft-role">${esc(role.label)}</span>
-            <span class="crate-draft-cost">${esc(costLabel)}</span>
+            <span class="crate-draft-cost${isFree ? ' is-free' : ''}">${isFree ? 'FREE' : esc(costLabel)}</span>
           </div>
-          <strong>${esc(card.name)}</strong>
-          <small>${esc(desc)}</small>
+          <div class="crate-draft-art" aria-hidden="true">${role.iconSvg || role.sigilSvg || ''}</div>
+          <div class="crate-draft-body">
+            <strong>${esc(card.name)}</strong>
+            <small>${esc(desc)}</small>
+            <span class="crate-draft-meta">${esc(metaNote)}</span>
+          </div>
+          <span class="crate-draft-cta">+ ADD TO DECK →</span>
         </button>`;
       }).join('');
       bodyHtml = `<div class="crate-draft-headbar">
-        <strong>Choose 1 Bonus Card to Add to Your Solo Deck</strong>
-        <button type="button" class="quest-nav-btn" data-crate-draft-cancel>← Back to Boons</button>
+        <div class="crate-draft-headbar-copy">
+          <span class="crate-draft-eyebrow">TACTICAL CACHE // DECK EXPANSION</span>
+          <strong>Choose 1 Combat Card</strong>
+        </div>
+        <div class="crate-draft-headbar-actions">
+          <span class="crate-deck-pill">DECK: ${deckTotal}</span>
+          <button type="button" class="crate-back-btn" data-crate-draft-cancel>← Back to Boons</button>
+        </div>
       </div>
       <div class="crate-draft-grid">${cardsHtml}</div>`;
     } else {
@@ -1633,14 +1624,20 @@
     crateDraftChoices = null;
     overlay.hidden = true;
     overlay.setAttribute('aria-hidden', 'true');
-    if (crateReturnFocusEl && typeof crateReturnFocusEl.focus === 'function') {
+    syncCrateHudButton();
+    if (crateReturnFocusEl && !crateReturnFocusEl.hidden && crateReturnFocusEl.offsetParent !== null && typeof crateReturnFocusEl.focus === 'function') {
       try { crateReturnFocusEl.focus(); } catch {}
     }
     crateReturnFocusEl = null;
   }
 
   function redeemSupplyCrateBoon(boonType, cardId = '') {
-    if (!isSoloCampaignCrateEligible() || (store.supplyCrates || 0) <= 0) return false;
+    const curCrates = Math.max(0, Number(store.supplyCrates) || 0);
+    store.supplyCrates = curCrates;
+    if (!isSoloCampaignCrateEligible() || curCrates <= 0) {
+      syncCrateHudButton();
+      return false;
+    }
     const h = typeof hero !== 'undefined' ? hero : null;
     if (!h) return false;
     const curMode = typeof mode !== 'undefined' ? mode : 'menu';
@@ -1648,7 +1645,7 @@
     const curSfx = typeof Sound !== 'undefined' ? Sound : null;
 
     if (boonType === 'vitality') {
-      store.supplyCrates -= 1;
+      store.supplyCrates = Math.max(0, curCrates - 1);
       const beforeHp = h.hp || 0;
       const beforeMp = h.mana || 0;
       h.hp = Math.min(h.maxHp || 100, beforeHp + 25);
@@ -1670,7 +1667,7 @@
     } else if (boonType === 'pick_card' && cardId) {
       const lib = typeof CARD_LIBRARY !== 'undefined' ? CARD_LIBRARY : {};
       if (!lib[cardId]) return false;
-      store.supplyCrates -= 1;
+      store.supplyCrates = Math.max(0, curCrates - 1);
       if (typeof runDeck !== 'undefined' && Array.isArray(runDeck)) {
         runDeck.push(cardId);
       }
@@ -1688,7 +1685,7 @@
       }
       curSfx?.play?.('unlock');
     } else if (boonType === 'relic') {
-      store.supplyCrates -= 1;
+      store.supplyCrates = Math.max(0, curCrates - 1);
       if (curMode === 'battle' && (h.ultCharge || 0) < 5) {
         h.ultCharge = Math.min(5, (h.ultCharge || 0) + 1);
         crateMessage = `Focus Relic surged: Exclusive Charge is now ${h.ultCharge}/5!`;
@@ -1707,6 +1704,7 @@
     if (typeof global.saveCurrentRunSlot === 'function') global.saveCurrentRunSlot();
     if (typeof global.renderHud === 'function') global.renderHud();
     syncAllUi();
+    syncCrateHudButton();
     if (crateModalOpen) renderSupplyCrateModal();
     return true;
   }
@@ -1909,6 +1907,7 @@
     getUnlockedTitleIds: () => Object.keys(store.unlockedTitles || {}),
     getTitleById: (id) => TITLE_BY_ID[id] || null,
     getPlayerTitle,
+    rememberPlayerTitle,
     equipTitle,
     renderTitleBadgeHtml,
     evaluatePrestigeTitles,

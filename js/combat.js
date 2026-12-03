@@ -14,21 +14,21 @@ const ACADEMIC_YEAR_META = {
     label: '1st Year',
     shortLabel: '1st Yr',
     rangeLabel: '1st Year only',
-    summary: 'Foundations: Computing basics, Intro Programming, OOP, Logic & Sets, DB intro, and HTML/CSS/JS (Software Eng unlocks in 2nd Year).',
+    summary: 'Foundations: Computer Fundamentals, Number Systems, Intro Programming, OOP, and HTML/CSS/JS (Discrete Math, Networking, Database & Software Eng unlock in 2nd Year).',
   },
   2: {
     year: 2,
     label: '2nd Year',
     shortLabel: '2nd Yr',
     rangeLabel: 'Years 1–2',
-    summary: 'Adds Data Structures, Architecture, Networking, SQL, Proofs/Trees, Web APIs, and unlocks Software Engineering (SDLC, UML, Testing).',
+    summary: 'Adds Discrete Mathematics, Networking & Security, Database, Software Engineering, Data Structures, Architecture, and REST APIs.',
   },
   3: {
     year: 3,
     label: '3rd Year',
     shortLabel: '3rd Yr',
     rangeLabel: 'Years 1–3',
-    summary: 'Adds OS, Security, Cryptography, Transactions, HCI & Usability Principles, Software Architecture, and Mobile State patterns.',
+    summary: 'Adds OS, Network Defense, Cryptography, Transactions, HCI & Usability Principles, Software Architecture, and Mobile State patterns.',
   },
   4: {
     year: 4,
@@ -37,6 +37,48 @@ const ACADEMIC_YEAR_META = {
     rangeLabel: 'All Years (1–4)',
     summary: 'Full 7-discipline curriculum including enterprise security, distributed databases, multicore coherence, and advanced topics.',
   },
+};
+
+const CATEGORY_MIN_YEAR_FLOOR = {
+  'Computer Systems': 1,
+  Programming: 1,
+  'Web & Mobile Development': 1,
+  'Discrete Mathematics': 2,
+  'Networking & Security': 2,
+  Database: 2,
+  'Software Engineering': 2,
+};
+
+const TOPIC_MIN_YEAR_FLOOR = {
+  'Memory & Storage Systems': 2,
+  'Computer Architecture': 2,
+  'Operating Systems': 3,
+  'Data Structures': 2,
+  Algorithms: 2,
+  Concurrency: 3,
+  'REST APIs & HTTP Semantics': 2,
+  'Web Auth & Backend Security': 3,
+  'Mobile & Cross-Platform Development': 3,
+  Networking: 2,
+  'Information Security': 2,
+  'Network Models & Protocols': 3,
+  'Cryptography & Authentication': 3,
+  'Network Defense & Firewalls': 3,
+  'Logic & Truth Tables': 2,
+  'Sets, Functions & Relations': 2,
+  'Boolean Algebra & Logic Circuits': 2,
+  'Graph Theory & Trees': 2,
+  'Combinatorics, Induction & Modular Math': 2,
+  Databases: 2,
+  'SQL Queries': 2,
+  'Data Modeling & Normalization': 2,
+  'Transactions & Concurrency': 3,
+  'Indexing & Performance': 3,
+  'SDLC & Agile Methodologies': 2,
+  'Requirements & UML Modeling': 2,
+  'Software Testing & QA': 2,
+  'HCI & Usability Principles': 3,
+  'Software Architecture & Design Patterns': 3,
 };
 
 let activeAcademicYear = 4;
@@ -69,11 +111,15 @@ function getAcademicYearRangeLabel(year = getActiveAcademicYear()) {
   return getAcademicYearMeta(year).rangeLabel;
 }
 
-// Strict eligibility check: unclassified questions (missing/invalid year) are ALWAYS excluded.
+// Strict eligibility check: unclassified questions and questions from year-locked major topics or subtopics are excluded.
 function isQuestionEligibleForYear(question, maxYear = getActiveAcademicYear()) {
   const qYear = getQuestionYear(question);
   if (qYear === null) return false;
-  return qYear <= normalizeAcademicYear(maxYear, 4);
+  const cap = normalizeAcademicYear(maxYear, 4);
+  if (qYear > cap) return false;
+  if (question.category && isCategoryYearLocked(question.category, cap)) return false;
+  if (question.category && question.topic && isTopicYearLocked(question.category, question.topic, cap)) return false;
+  return true;
 }
 
 function getEligibleQuestionsForDifficulty(difficulty, maxYear = getActiveAcademicYear()) {
@@ -89,6 +135,50 @@ function getAllEligibleQuestions(maxYear = getActiveAcademicYear()) {
   return DIFFICULTIES.flatMap((diff) => getEligibleQuestionsForDifficulty(diff, cap));
 }
 
+let categoryMinYearCache = null;
+
+function getCategoryMinYearMap() {
+  if (categoryMinYearCache) return categoryMinYearCache;
+  if (typeof QUESTION_BANK === 'undefined') return {};
+  const map = {};
+  for (const diff of DIFFICULTIES) {
+    const list = Array.isArray(QUESTION_BANK[diff]) ? QUESTION_BANK[diff] : [];
+    for (const q of list) {
+      if (!q?.category) continue;
+      const y = getQuestionYear(q);
+      if (y !== null && (map[q.category] == null || y < map[q.category])) {
+        map[q.category] = y;
+      }
+    }
+  }
+  for (const [cat, floor] of Object.entries(CATEGORY_MIN_YEAR_FLOOR)) {
+    map[cat] = Number.isInteger(map[cat]) ? Math.max(map[cat], floor) : floor;
+  }
+  if (Object.keys(map).length > 0) categoryMinYearCache = map;
+  return map;
+}
+
+function getCategoryMinYear(category) {
+  if (!category) return null;
+  const bankMin = getCategoryMinYearMap()[category];
+  const floor = CATEGORY_MIN_YEAR_FLOOR[category];
+  if (Number.isInteger(bankMin) && Number.isInteger(floor)) return Math.max(bankMin, floor);
+  if (Number.isInteger(bankMin)) return bankMin;
+  return Number.isInteger(floor) ? floor : null;
+}
+
+function isCategoryYearLocked(category, maxYear = getActiveAcademicYear()) {
+  const minY = getCategoryMinYear(category);
+  if (minY === null) return false;
+  return minY > normalizeAcademicYear(maxYear, 4);
+}
+
+function getSkillTreeMinYear(key) {
+  const tree = typeof SKILL_TREES !== 'undefined' ? SKILL_TREES[key] : null;
+  if (!tree?.name) return null;
+  return getCategoryMinYear(tree.name);
+}
+
 function getTopicMinYear(category, topic) {
   let minY = null;
   for (const diff of DIFFICULTIES) {
@@ -99,11 +189,27 @@ function getTopicMinYear(category, topic) {
       if (y !== null && (minY === null || y < minY)) minY = y;
     }
   }
+  const catMin = getCategoryMinYear(category);
+  const topicFloor = TOPIC_MIN_YEAR_FLOOR[topic];
+  if (Number.isInteger(topicFloor)) {
+    minY = Number.isInteger(minY) ? Math.max(minY, topicFloor) : topicFloor;
+  }
+  if (Number.isInteger(catMin)) {
+    minY = Number.isInteger(minY) ? Math.max(minY, catMin) : catMin;
+  }
   return minY;
+}
+
+function isTopicYearLocked(category, topic, maxYear = getActiveAcademicYear()) {
+  const minY = getTopicMinYear(category, topic);
+  if (minY === null) return false;
+  return minY > normalizeAcademicYear(maxYear, 4);
 }
 
 function getEligibleTopicCount(category, topic, maxYear = getActiveAcademicYear()) {
   const cap = normalizeAcademicYear(maxYear, 4);
+  if (isCategoryYearLocked(category, cap)) return 0;
+  if (isTopicYearLocked(category, topic, cap)) return 0;
   let count = 0;
   for (const diff of DIFFICULTIES) {
     const list = (typeof QUESTION_BANK !== 'undefined' && Array.isArray(QUESTION_BANK[diff])) ? QUESTION_BANK[diff] : [];
@@ -444,7 +550,8 @@ class AdaptiveDifficulty {
   }
 
   setFocusCategory(category) {
-    this.focusCategory = category && DISCIPLINE_CATEGORIES.includes(category) ? category : null;
+    const valid = category && DISCIPLINE_CATEGORIES.includes(category) && !isCategoryYearLocked(category, getActiveAcademicYear());
+    this.focusCategory = valid ? category : null;
     if (this.focusCategory) {
       this.level = this.categoryLevel(this.focusCategory);
     }
@@ -454,10 +561,11 @@ class AdaptiveDifficulty {
   getWeakestTarget(preferredCategory = null, maxYear = getActiveAcademicYear()) {
     const cap = normalizeAcademicYear(maxYear, 4);
     const candidates = [];
-    const categories = preferredCategory && DISCIPLINE_CATEGORIES.includes(preferredCategory)
+    const categories = (preferredCategory && DISCIPLINE_CATEGORIES.includes(preferredCategory) && !isCategoryYearLocked(preferredCategory, cap))
       ? [preferredCategory]
       : DISCIPLINE_CATEGORIES;
     for (const category of categories) {
+      if (isCategoryYearLocked(category, cap)) continue;
       for (const topic of CATEGORY_TOPICS[category] || []) {
         if (getEligibleTopicCount(category, topic, cap) <= 0) continue;
         const stats = getTopicStats(category, topic);
@@ -484,6 +592,9 @@ class AdaptiveDifficulty {
 
   nextQuestion(maxYear = getActiveAcademicYear(), context = {}) {
     const cap = normalizeAcademicYear(maxYear, 4);
+    if (this.focusCategory && isCategoryYearLocked(this.focusCategory, cap)) {
+      this.focusCategory = null;
+    }
     const ctxEnemy = context?.enemy || (typeof battle !== 'undefined' ? battle?.enemy : null);
     const isBossEncounter = Boolean(ctxEnemy?.isBoss);
     const roomNumber = Number(context?.roomNumber || (typeof level !== 'undefined' ? level : 1)) || 1;
@@ -507,7 +618,7 @@ class AdaptiveDifficulty {
     }
     this.fromReview = false;
 
-    // 1. Choose target topic strictly from topics that have eligible questions for the player's year.
+    // 1. Choose target topic strictly from unlocked major topics & eligible questions for the player's year.
     let chosenTopicEntry = null;
     if (isBossEncounter) {
       chosenTopicEntry = this.getWeakestTarget(this.focusCategory, cap);
@@ -519,6 +630,7 @@ class AdaptiveDifficulty {
       const collectTopics = (cats) => {
         const entries = [];
         for (const category of cats) {
+          if (isCategoryYearLocked(category, cap)) continue;
           for (const topic of CATEGORY_TOPICS[category] || []) {
             if (getEligibleTopicCount(category, topic, cap) <= 0) continue;
             entries.push({
@@ -538,7 +650,8 @@ class AdaptiveDifficulty {
       chosenTopicEntry = pickWeighted(topicEntries, (entry) => entry.weight);
     }
 
-    const targetCategory = chosenTopicEntry?.category || this.focusCategory || DISCIPLINE_CATEGORIES[0];
+    const fallbackCategory = DISCIPLINE_CATEGORIES.find((c) => !isCategoryYearLocked(c, cap)) || DISCIPLINE_CATEGORIES[0];
+    const targetCategory = chosenTopicEntry?.category || this.focusCategory || fallbackCategory;
     const targetTopic = chosenTopicEntry?.topic || null;
     const topicState = chosenTopicEntry?.state || 'unexplored';
     const card = cardId && typeof CARD_LIBRARY !== 'undefined' ? CARD_LIBRARY[cardId] : null;
@@ -1173,6 +1286,7 @@ function getWildcardSkillPoints() {
 }
 
 function skillPointsAvailable(key) {
+  if (isSkillTreeYearLocked(key)) return 0;
   const progress = skillProgress[key];
   if (!progress) return 0;
   const spentRanks = Object.values(progress.ranks).reduce((total, rank) => total + getSkillRankSpentSp(rank), 0);
@@ -1261,6 +1375,7 @@ function grantBonusSkillPoint(categoryOrWildcard = 'wildcard', amount = 1, reaso
   let bannerCategory = 'Wildcard SP';
   if (categoryOrWildcard === 'all') {
     for (const treeKey of SKILL_TREE_KEYS) {
+      if (isSkillTreeYearLocked(treeKey)) continue;
       if (exclusiveSkillTree && treeKey !== exclusiveSkillTree) {
         wildcardSkillPoints = getWildcardSkillPoints() + amt;
       } else if (skillProgress[treeKey]) {
@@ -1275,8 +1390,8 @@ function grantBonusSkillPoint(categoryOrWildcard = 'wildcard', amount = 1, reaso
     if (!matchedKey) {
       wildcardSkillPoints = getWildcardSkillPoints() + amt;
       bannerCategory = 'Wildcard SP';
-    } else if (isSkillTreeLockedOut(matchedKey)) {
-      if (exclusiveSkillTree && skillProgress[exclusiveSkillTree]) {
+    } else if (isSkillTreeYearLocked(matchedKey) || isSkillTreeLockedOut(matchedKey)) {
+      if (exclusiveSkillTree && !isSkillTreeYearLocked(exclusiveSkillTree) && skillProgress[exclusiveSkillTree]) {
         skillProgress[exclusiveSkillTree].bonusSp = (skillProgress[exclusiveSkillTree].bonusSp || 0) + amt;
         bannerCategory = `${SKILL_TREES[exclusiveSkillTree].name} (Quest Bonus)`;
       } else {
@@ -1305,7 +1420,7 @@ function reconcileExclusiveSkillPoints() {
   if (!exclusiveSkillTree || !skillProgress[exclusiveSkillTree]) return false;
   let moved = false;
   for (const otherKey of SKILL_TREE_KEYS) {
-    if (otherKey === exclusiveSkillTree) continue;
+    if (otherKey === exclusiveSkillTree || isSkillTreeYearLocked(otherKey)) continue;
     const unspent = skillPointsAvailable(otherKey);
     if (unspent > 0) {
       skillProgress[otherKey].transferredOut = (skillProgress[otherKey].transferredOut || 0) + unspent;
@@ -1360,9 +1475,10 @@ function getUnlockedExclusiveCardId() {
   return null;
 }
 
-function isSkillTreeYearLocked(key) {
-  const yr = typeof getActiveAcademicYear === 'function' ? getActiveAcademicYear() : 4;
-  return key === 'softwareEng' && yr < 2;
+function isSkillTreeYearLocked(key, maxYear = getActiveAcademicYear()) {
+  const tree = SKILL_TREES[key];
+  if (!tree?.name) return false;
+  return isCategoryYearLocked(tree.name, maxYear);
 }
 
 function isSkillTreeLockedOut(key) {
@@ -1374,6 +1490,7 @@ function isSkillTreeLockedOut(key) {
 function recordCorrectAnswer(category) {
   const key = SKILL_TREE_KEYS.find((treeKey) => SKILL_TREES[treeKey].name === category);
   if (!key) return false;
+  if (isSkillTreeYearLocked(key)) return false;
   if (exclusiveSkillTree && key !== exclusiveSkillTree) return false;
 
   const previousPoints = getSpFromCorrectCount(skillProgress[key].correct);
@@ -1829,12 +1946,16 @@ function renderHud() {
   $('hpTxt').textContent = `${hero.hp}/${hero.maxHp}`;
   $('manaFill').style.width = `${(100 * hero.mana) / hero.maxMana}%`;
   $('manaTxt').textContent = `${hero.mana}/${hero.maxMana}`;
+  const diffEl = $('diffTxt');
   if (multiplayerMatchActive) {
     $('roomTxt').textContent = mpState.arenaName || '1v1 Arena';
-    $('diffTxt').textContent = '1V1 DUEL';
+    if (diffEl) diffEl.textContent = '1V1 DUEL';
   } else {
     $('roomTxt').textContent = currentRoom.name;
-    $('diffTxt').textContent = adaptive.name.toUpperCase();
+    if (diffEl) diffEl.textContent = adaptive.name.toUpperCase();
+  }
+  if (typeof window !== 'undefined') {
+    window.ByteboundRank?.syncHubCard?.();
   }
   $('killsTxt').textContent = stats.kills;
   $('accTxt').textContent = accuracy();
@@ -3338,6 +3459,15 @@ function startHeroDeathSequence() {
   battle.lungeT = 0;
   battle.chargeCard = false;
   battle.chargeMaxT = 0;
+  if (!battle.outcomeFlags) {
+    battle.outcomeFlags = { killRecorded: false, rewardClaimed: false, upgradeClaimed: false, necroResolved: false, lossRecorded: false };
+  }
+  if (!battle.outcomeFlags.lossRecorded && !(typeof practiceRunActive !== 'undefined' && practiceRunActive) && !(typeof multiplayerMatchActive !== 'undefined' && multiplayerMatchActive)) {
+    battle.outcomeFlags.lossRecorded = true;
+    if (typeof window !== 'undefined') {
+      window.ByteboundRank?.onCampaignLoss?.({ roomLevel: typeof level !== 'undefined' ? level : 1 });
+    }
+  }
   if (typeof battleKingDeath !== 'undefined' && battleKingDeath) {
     battleKingDeath.play();
   }
@@ -3711,6 +3841,15 @@ function winBattle() {
         clearedRooms: typeof clearedRooms !== 'undefined' ? clearedRooms : null,
         flawless: (battle.missedInBattle || 0) === 0,
       });
+      if (!(typeof practiceRunActive !== 'undefined' && practiceRunActive)) {
+        window.ByteboundRank?.onCampaignWin?.({
+          isBoss: Boolean(battle.enemy?.isBoss),
+          isFinal: Boolean(battle.enemy?.isFinal),
+          flawless: (battle.missedInBattle || 0) === 0,
+          roomLevel: typeof level !== 'undefined' ? level : 1,
+          clearedRooms: typeof clearedRooms !== 'undefined' ? clearedRooms : null,
+        });
+      }
     }
     battle.newUnlocks = unlockedCardIds(getAchievementMetrics())
       .filter((id) => !before.includes(id) && !CARD_LIBRARY[id].start);
@@ -3929,11 +4068,15 @@ function startMultiplayerMatch(matchConfig, role, selfClientId) {
     selfClientId: selfClientId || selfSlot.clientId || null,
     selfName: selfSlot.username || (typeof activePlayerName !== 'undefined' ? activePlayerName : 'Knight'),
     selfAvatar: selfSlot.avatar || 'gold',
+    selfFrameId: selfSlot.frameId || (typeof window !== 'undefined' ? window.ByteboundIcons?.getEquippedFrameId?.() || '' : ''),
     selfTitleId: selfSlot.titleId || (typeof window !== 'undefined' ? window.ByteboundQuests?.getEquippedTitleId?.() || '' : ''),
+    selfRankId: selfSlot.rankId || (typeof window !== 'undefined' ? window.ByteboundRank?.getCurrentRankId?.() || '' : ''),
     opponentClientId: oppSlot.clientId || null,
     opponentName: oppSlot.username || 'Challenger',
     opponentAvatar: oppSlot.avatar || 'cyan',
+    opponentFrameId: oppSlot.frameId || (typeof window !== 'undefined' ? window.ByteboundIcons?.getPlayerFrame?.(oppSlot.username) || '' : ''),
     opponentTitleId: oppSlot.titleId || (typeof window !== 'undefined' ? window.ByteboundQuests?.getPlayerTitle?.(oppSlot.username) || '' : ''),
+    opponentRankId: oppSlot.rankId || (typeof window !== 'undefined' ? window.ByteboundRank?.getPlayerRankId?.(oppSlot.username) || '' : ''),
     round: 0,
     questions: Array.isArray(matchConfig.questions) ? matchConfig.questions : [],
     movesByRound: {},
@@ -4449,6 +4592,9 @@ function renderMultiplayerResult() {
         outcome: mpState.outcome || (won ? 'won' : draw ? 'draw' : 'lost'),
         correct: mpState.selfCorrect || 0,
         total: mpState.selfTotal || 0,
+      });
+      window.ByteboundRank?.onPvpMatchFinished?.({
+        outcome: mpState.outcome || (won ? 'won' : draw ? 'draw' : 'lost'),
       });
     }
     if (typeof recordAchievementProgress === 'function') {

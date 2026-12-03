@@ -490,3 +490,7 @@ revoke all on function public.submit_pvp_match_result(text, text, text, integer,
   from public, anon, authenticated;
 grant execute on function public.submit_pvp_match_result(text, text, text, integer, integer, integer)
   to anon, authenticated;
+
+-- ===== 5. Persistent Player Runs Table & RPCs =====
+-- See supabase/migration-player-runs.sql for the full idempotent migration creating
+-- public.player_runs, auth_get_player_runs, auth_upsert_player_run, and auth_delete_player_run.

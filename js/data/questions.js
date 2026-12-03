@@ -34,7 +34,7 @@ const QUESTION_BANK = {
     {
       "category": "Networking & Security",
       "topic": "Networking",
-      "year": 1,
+      "year": 2,
       "q": "Which protocol is mainly used to load web pages?",
       "choices": [
         "FTP",
@@ -342,7 +342,7 @@ const QUESTION_BANK = {
     {
       "category": "Networking & Security",
       "topic": "Information Security",
-      "year": 1,
+      "year": 2,
       "q": "Which of these is the strongest choice for a password?",
       "choices": [
         "A long, unique passphrase",
@@ -356,7 +356,7 @@ const QUESTION_BANK = {
     {
       "category": "Networking & Security",
       "topic": "Information Security",
-      "year": 1,
+      "year": 2,
       "q": "What is phishing?",
       "choices": [
         "Breaking into a locked computer physically",
@@ -370,7 +370,7 @@ const QUESTION_BANK = {
     {
       "category": "Networking & Security",
       "topic": "Information Security",
-      "year": 1,
+      "year": 2,
       "q": "What does two-factor authentication add to a login?",
       "choices": [
         "Faster loading times",
@@ -762,7 +762,7 @@ const QUESTION_BANK = {
     {
       "category": "Computer Systems",
       "topic": "Memory & Storage Systems",
-      "year": 1,
+      "year": 2,
       "q": "How many bytes are in 1 Kilobyte (binary KiB) of memory?",
       "choices": [
         "512 bytes",
@@ -972,7 +972,7 @@ const QUESTION_BANK = {
     {
       "category": "Networking & Security",
       "topic": "Network Defense & Firewalls",
-      "year": 1,
+      "year": 3,
       "q": "Why should software security patches and updates be applied regularly?",
       "choices": [
         "They fix known vulnerabilities that attackers could exploit",
@@ -1000,7 +1000,7 @@ const QUESTION_BANK = {
     {
       "category": "Programming",
       "topic": "Data Structures",
-      "year": 1,
+      "year": 2,
       "q": "In an array with zero-based indexing, what is the index of the first element?",
       "choices": [
         "-1",
@@ -1126,7 +1126,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "If P is True and Q is False, what is the truth value of (P AND Q)?",
       "choices": [
         "True",
@@ -1140,7 +1140,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "Which logical operator flips True to False and False to True?",
       "choices": [
         "OR (∨)",
@@ -1154,7 +1154,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "For (P OR Q) to be False, what must the truth values of P and Q be?",
       "choices": [
         "Both must be True",
@@ -1168,7 +1168,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "What is the negation of the statement \"Today is Monday\"?",
       "choices": [
         "Today is Tuesday",
@@ -1182,7 +1182,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Sets, Functions & Relations",
-      "year": 1,
+      "year": 2,
       "q": "Given sets A = {1, 2, 3} and B = {3, 4, 5}, what is the intersection A ∩ B?",
       "choices": [
         "{1, 2, 3, 4, 5}",
@@ -1196,7 +1196,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Sets, Functions & Relations",
-      "year": 1,
+      "year": 2,
       "q": "Given A = {a, b} and B = {b, c}, what is the union A ∪ B?",
       "choices": [
         "{b}",
@@ -1210,7 +1210,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Sets, Functions & Relations",
-      "year": 1,
+      "year": 2,
       "q": "What is the cardinality |S| of the set S = {2, 4, 6, 8, 10}?",
       "choices": [
         "4",
@@ -1224,7 +1224,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Sets, Functions & Relations",
-      "year": 1,
+      "year": 2,
       "q": "Which symbol denotes the empty set containing zero elements?",
       "choices": [
         "∞",
@@ -1238,7 +1238,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Boolean Algebra & Logic Circuits",
-      "year": 1,
+      "year": 2,
       "q": "Which logic gate outputs 1 only when ALL of its inputs are 1?",
       "choices": [
         "OR",
@@ -1252,7 +1252,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Boolean Algebra & Logic Circuits",
-      "year": 1,
+      "year": 2,
       "q": "Which logic gate outputs 1 only when its two inputs are different?",
       "choices": [
         "AND",
@@ -1266,7 +1266,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Boolean Algebra & Logic Circuits",
-      "year": 1,
+      "year": 2,
       "q": "In Boolean algebra, what does the expression A + 0 simplify to?",
       "choices": [
         "0",
@@ -1280,7 +1280,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Boolean Algebra & Logic Circuits",
-      "year": 1,
+      "year": 2,
       "q": "In Boolean algebra, what does the product A · 0 equal?",
       "choices": [
         "A",
@@ -3088,7 +3088,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "Under what condition is the conditional implication (P → Q) False?",
       "choices": [
         "Whenever P is False",
@@ -3102,7 +3102,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "What is a compound proposition that evaluates to True for every possible truth assignment called?",
       "choices": [
         "Contradiction",
@@ -3116,7 +3116,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "Given the implication P → Q, what is its contrapositive?",
       "choices": [
         "Q → P",
@@ -3130,7 +3130,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "When is the biconditional (P ↔ Q) True?",
       "choices": [
         "Only when both P and Q are True",
@@ -3144,7 +3144,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Sets, Functions & Relations",
-      "year": 1,
+      "year": 2,
       "q": "How many total subsets (|P(S)|) does a set S with 4 elements have?",
       "choices": [
         "8",
@@ -3158,7 +3158,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Sets, Functions & Relations",
-      "year": 1,
+      "year": 2,
       "q": "If A = {1, 2} and B = {x, y, z}, how many ordered pairs are in the Cartesian product A × B?",
       "choices": [
         "5",
@@ -3200,7 +3200,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Boolean Algebra & Logic Circuits",
-      "year": 1,
+      "year": 2,
       "q": "According to De Morgan’s Law, NOT (A AND B) is logically equivalent to what expression?",
       "choices": [
         "(NOT A) AND (NOT B)",
@@ -3214,7 +3214,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Boolean Algebra & Logic Circuits",
-      "year": 1,
+      "year": 2,
       "q": "Which single gate can implement NOT, AND, and OR (making it functionally complete / universal)?",
       "choices": [
         "XOR gate",
@@ -5050,7 +5050,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "Using Modus Tollens, given \"If P, then Q\" (P → Q) and \"NOT Q\" (¬Q), what valid conclusion follows?",
       "choices": [
         "P is True",
@@ -5064,7 +5064,7 @@ const QUESTION_BANK = {
     {
       "category": "Discrete Mathematics",
       "topic": "Logic & Truth Tables",
-      "year": 1,
+      "year": 2,
       "q": "What is the correct negation of the quantified statement \"For all x, P(x) is true\" (∀x P(x))?",
       "choices": [
         "∀x ¬P(x)",

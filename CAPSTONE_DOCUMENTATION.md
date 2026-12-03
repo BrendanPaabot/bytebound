@@ -7,13 +7,13 @@
 <!-- AUTO:START:snapshot -->
 | Metric | Live Value |
 | :--- | :--- |
-| **Last Auto-Synced** | `2026-11-28 17:29:53` |
-| **Git Branch / HEAD** | `main` @ `fc99d19` |
-| **Tracked Source Modules** | `45` files (`70,018` lines, `2583.3 KB`) |
+| **Last Auto-Synced** | `2026-12-03 13:49:36` |
+| **Git Branch / HEAD** | `main` @ `669d17c` |
+| **Tracked Source Modules** | `49` files (`77,185` lines, `2840.9 KB`) |
 | **Question Bank Coverage** | `420` questions across `7` disciplines & `35` topics |
 | **Campaign Structure** | `16` authored rooms · `RUN_LENGTH = 32` (2 campaign loops) |
 | **Achievements** | `54` tracked milestones |
-| **Active Asset Cache Versions** | `styles.css?v=61`, `js/audio.js?v=15`, `js/cards.js?v=12`, `js/combat.js?v=84`, `js/practice.js?v=16`, `index.js?v=193`, `js/tutorials.js?v=19`, `admin.css?v=6`, `admin.js?v=11` |
+| **Active Asset Cache Versions** | `styles.css?v=77`, `js/audio.js?v=15`, `js/cards.js?v=12`, `js/combat.js?v=89`, `js/practice.js?v=16`, `index.js?v=201`, `js/tutorials.js?v=21`, `admin.css?v=6`, `admin.js?v=11` |
 <!-- AUTO:END:snapshot -->
 
 ---
@@ -106,17 +106,23 @@ flowchart TD
 - **Anti-Soft-Lock Deck Guarantee & Universal Remedial Surge (`canUseRemedialSurge()`):** Solo runs start with `SOLO_STARTING_DECK` including `Charge Mana` (`0 MP`); `fillHand()` automatically substitutes an affordable/mana-generating card from draw or discard whenever a drawn hand lacks playable cards; and **Remedial Surge (`R`)** unlocks both at `0 MP` and whenever every card in hand exceeds current MP (e.g., `12 MP` with only `Power Strike`/`Heavy Blow`). Answering `2–5` remedial questions restores full MP + `35%` HP + `+8 ATK / +4 DEF` on a perfect score, or proportional recovery if at least one answer is correct.
 
 ### 4.5 Academic Year Restrictions & Approval Workflow
-- Players select their enrolling Academic Year (`Year 1`–`Year 4`) at registration; gameplay filters all questions via `isQuestionEligibleForYear(question, cap)` across campaign combat, remedial drills, Topic Drills, and multiplayer question selection. Specifically, **`HCI & Usability Principles` is scheduled at Year 3**, leaving **`Software Engineering` locked until Year 2+** across Topic Drill (`2nd Yr+`), Capability Tracker, and the Skill Tree (`isSkillTreeYearLocked`).
+- Players select their enrolling Academic Year (`Year 1`–`Year 4`) at registration; gameplay enforces strict curriculum eligibility via `isQuestionEligibleForYear(question, cap)` and `getUnlockedMajorTopics(cap)` across campaign combat, remedial drills, Topic Drills, and multiplayer question selection. For `Year 1` (`50` eligible questions), `Discrete Mathematics`, `Software Engineering`, `Operating Systems`, and `Human-Computer Interaction (HCI)` are completely excluded from in-game question pools, while upper-year subtopics inside unlocked majors are filtered out per level (`Year 2: 182`, `Year 3: 156`, `Year 4: 32`).
+- In the Skill Tree, locked curriculum nodes display a distinct cyan **Year-Level Lock (`YEAR_LOCK` badge + tooltip)** indicating the required academic year, visually differentiated from crimson **Pact-Sealed Skill Locks**.
 - Free client-side switching is intentionally locked in Settings so students cannot artificially inflate scores using lower-year questions; students must submit a **Year Change Request** (`request-year-change` / `auth_request_year_change`) reviewed and approved/dismissed by an administrator.
 
-### 4.6 Adaptive Quests, Refresh Cycles, Campaign Supply Crates, Weekly Leaderboards & 13 Prestige Titles (`js/quests.js`)
-BYTEBOUND pairs its diagnostic tracker and Skill Trees with a **Refreshable Quest & Prestige System** accessible via the **Quest Hub Auto-Swiping Widget** (auto-rotating across the 3 Quest Pages every `3000ms` (`3s`) with GPU `translate3d` transitions, anchored equal panel height, per-slide scroll, detailed pixel-art flame icon, and hover/wheel/manual pause) and anywhere in-game via **`QUESTS · [O]`** or **`O`**:
-1. **Page 1 — Adaptive Study Quests (`quest-theme-adaptive`, Daily Reset + Topic Reroll):** Refreshes daily at midnight (`00:00`) with a once-daily Weak-Topic Reroll (`rerollWeakTopic()`), tracked alongside a persistent **Daily Study Streak Counter** (*Patch the Vulnerability*, *Weak-Topic Specialist*, *Hard-Mode Scholar*, *Combo Architect*). Completing `3/3` Adaptive Quests awards `+1` Bonus Supply Crate.
-2. **Page 2 — Campaign & District Bounties (`quest-theme-bounties`, Weekly Reset + Bonus Refresh):** Automatically refreshes weekly on Monday `00:00` (`normalizeWeeklyWindow()`) with `1` bonus weekly cycle refresh once all bounties are claimed (*Terminal Lockdown*, *Clutch Recovery*, *Flawless Execution*, *Citadel Sovereign*).
-3. **Page 3 — Arena & Discipline Quests (`quest-theme-arena`, Weekly Reset + Bonus Refresh):** Refreshes weekly alongside Bounties (*Friendly Spar*, *Full-Stack Defender*, *Rising Challenger*).
-4. **Page 4 — Prestige Titles & Supply Crates (`#questOverlay` Tab 4, `quest-theme-prestige`):**
-   - **Campaign Supply Crates (`#cratesHudButton` / `#supplyCrateOverlay`):** Every claimed quest awards `+1` Supply Crate redeemable during Solo Campaign runs for three tactical boons: **Vitality Cell** (`+25 HP / +25 MP Refill`), **Tactical Cache** (Free 3-card Bonus Deck Draft), or **Focus Relic** (start next battle with `1/5` Exclusive Charge, or `+1` immediately in battle).
-   - **13 Permanent Cosmetic Prestige Titles (`PRESTIGE_TITLES`):** Uniquely styled pixel-crest badges equipable across Profile Bar (`#playerTitleSlot`), **Weekly (`W##`) / All-Time Leaderboards**, Settings, and **1v1 Arena** (*[Bug Hunter]*, *[Packet Warden]*, *[Zero-Miss Tactician]*, *[Citadel Champion]*, *[Grand Cartographer]*, *[Apex Sovereign]*, *[Codex Laureate]*, *[Campaign Vanguard]*, *[Scholar Prime]*, *[Arena Gladiator]*, *[Arcane Architect]*, *[Flamekeeper]*, *[Arena Contender]*).
+### 4.6 Adaptive Quests, Revamped Supply Crates, Persistent Player Runs, Profile Customization & 11-Tier Rank Ladder (`js/quests.js`, `js/icons.js`, `js/rank.js`)
+BYTEBOUND pairs its diagnostic tracker and Skill Trees with a **Refreshable Quest, Run Persistence & Customization Ecosystem**:
+1. **Aligned 3-Tab Quests Overlay & Quests Hub (`#questOverlay`):** Unified full-width 3-column layout matching the HUD width across:
+   - **Adaptive Study Quests (`quest-theme-adaptive`, Daily Reset + Topic Reroll):** Refreshes daily at midnight (`00:00`) with a once-daily Weak-Topic Reroll (`rerollWeakTopic()`) and persistent Daily Study Streak Counter; completing `3/3` Adaptive Quests awards `+1` Bonus Supply Crate.
+   - **Campaign & District Bounties (`quest-theme-bounties`, Weekly Reset + Bonus Refresh):** Automatically refreshes weekly on Monday `00:00` (`normalizeWeeklyWindow()`) with `1` bonus weekly cycle refresh once all bounties are claimed.
+   - **Arena & Discipline Quests (`quest-theme-arena`, Weekly Reset + Bonus Refresh):** Refreshes weekly alongside Bounties (*Friendly Spar*, *Full-Stack Defender*, *Rising Challenger*).
+2. **Revamped Campaign Supply Crate Drafts (`#cratesHudButton` / `#supplyCrateOverlay`):** Every claimed quest awards `+1` Supply Crate redeemable during Solo Campaign runs via an aesthetic animated draft selector presenting three tactical boons (**Vitality Cell**, **Tactical Cache** free 3-card Bonus Deck Draft, or **Focus Relic** `+1` Exclusive Charge) and cleanly syncing/clearing crate controls once empty.
+3. **Player Profile Customization (`js/icons.js`) & 11-Tier Rank Ladder (`js/rank.js`):**
+   - **16 Pixel-Art Avatar Icons (`ICON_CATALOG`)**, **15 Open-Gap Decorative Icon Frames (`FRAME_CATALOG`)**, and **13 Prestige Titles (`PRESTIGE_TITLES`)** managed through a cleaned tabbed Profile Panel (`Icons`, `Frames`, `Titles`) synced across Player Profile, Weekly (`W##`) / All-Time Leaderboards, and 1v1 Arena match overlays.
+   - **11-Tier Semi-Ranking Ladder (`TIERS`):** `Newbie`, `Novice`, `Rookie`, `Apprentice`, `Adept`, `Veteran`, `Expert`, `Master`, `Grandmaster`, `Legend`, and `Singularity`, rendered in a Bytebound-themed Rank Panel with aligned frame overlays and progression milestones.
+4. **Persistent Per-User Run State (`public.player_runs`) & Self-Service Password Recovery:**
+   - **Run Persistence (`public.player_runs`):** Every active Solo Campaign run (`1:N` associated with `public.users.id`) persists HP, MP, deck state, defeated bosses, year-scoped XP/SP, and active campaign progress to PostgreSQL so player runs survive browser refreshes and re-logins.
+   - **Self-Service Multi-Question Password Recovery:** Students recover forgotten passwords directly via 2-of-3 personalized security questions (`auth_start_password_recovery` / `auth_complete_password_recovery`) with zero admin password-reset authority.
 - **Discipline & Wildcard SP Rewards (`grantBonusSkillPoint()`):** Quest claims grant targeted Discipline SP or flexible **★ Wildcard SP** usable in any unlocked Skill Tree (`skillPointsAvailable(key)` / `getWildcardSkillPoints()`).
 
 ---
@@ -127,13 +133,13 @@ BYTEBOUND pairs its diagnostic tracker and Skill Trees with a **Refreshable Ques
 
 <!-- AUTO:START:questions -->
 - **Total Questions:** `420` (`140` Easy · `140` Medium · `140` Hard)
-- **Academic Year Distribution:** Year 1: `79` · Year 2: `154` · Year 3: `155` · Year 4: `32`
+- **Academic Year Distribution:** Year 1: `50` · Year 2: `182` · Year 3: `156` · Year 4: `32`
 
 | Discipline | Topic | Easy | Medium | Hard | Total | Years |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | Computer Systems | Computer Architecture | 4 | 4 | 4 | **12** | Y2, Y3, Y4 |
 | Computer Systems | Computer Fundamentals | 4 | 4 | 4 | **12** | Y1, Y2, Y3 |
-| Computer Systems | Memory & Storage Systems | 4 | 4 | 4 | **12** | Y1, Y2, Y3 |
+| Computer Systems | Memory & Storage Systems | 4 | 4 | 4 | **12** | Y2, Y3 |
 | Computer Systems | Number Systems | 4 | 4 | 4 | **12** | Y1, Y2 |
 | Computer Systems | Operating Systems | 4 | 4 | 4 | **12** | Y3 |
 | Database | Data Modeling & Normalization | 4 | 4 | 4 | **12** | Y2, Y3, Y4 |
@@ -141,19 +147,19 @@ BYTEBOUND pairs its diagnostic tracker and Skill Trees with a **Refreshable Ques
 | Database | Indexing & Performance | 4 | 4 | 4 | **12** | Y3, Y4 |
 | Database | SQL Queries | 4 | 4 | 4 | **12** | Y2, Y3 |
 | Database | Transactions & Concurrency | 4 | 4 | 4 | **12** | Y3, Y4 |
-| Discrete Mathematics | Boolean Algebra & Logic Circuits | 4 | 4 | 4 | **12** | Y1, Y2 |
+| Discrete Mathematics | Boolean Algebra & Logic Circuits | 4 | 4 | 4 | **12** | Y2 |
 | Discrete Mathematics | Combinatorics, Induction & Modular Math | 4 | 4 | 4 | **12** | Y2, Y3 |
 | Discrete Mathematics | Graph Theory & Trees | 4 | 4 | 4 | **12** | Y2, Y3 |
-| Discrete Mathematics | Logic & Truth Tables | 4 | 4 | 4 | **12** | Y1, Y2 |
-| Discrete Mathematics | Sets, Functions & Relations | 4 | 4 | 4 | **12** | Y1, Y2 |
+| Discrete Mathematics | Logic & Truth Tables | 4 | 4 | 4 | **12** | Y2 |
+| Discrete Mathematics | Sets, Functions & Relations | 4 | 4 | 4 | **12** | Y2 |
 | Networking & Security | Cryptography & Authentication | 4 | 4 | 4 | **12** | Y3, Y4 |
-| Networking & Security | Information Security | 4 | 4 | 4 | **12** | Y1, Y2, Y4 |
-| Networking & Security | Network Defense & Firewalls | 4 | 4 | 4 | **12** | Y1, Y3, Y4 |
+| Networking & Security | Information Security | 4 | 4 | 4 | **12** | Y2, Y4 |
+| Networking & Security | Network Defense & Firewalls | 4 | 4 | 4 | **12** | Y3, Y4 |
 | Networking & Security | Network Models & Protocols | 4 | 4 | 4 | **12** | Y3, Y4 |
-| Networking & Security | Networking | 4 | 4 | 4 | **12** | Y1, Y2, Y3, Y4 |
+| Networking & Security | Networking | 4 | 4 | 4 | **12** | Y2, Y3, Y4 |
 | Programming | Algorithms | 4 | 4 | 4 | **12** | Y2, Y3 |
 | Programming | Concurrency | 4 | 4 | 4 | **12** | Y3, Y4 |
-| Programming | Data Structures | 4 | 4 | 4 | **12** | Y1, Y2, Y3 |
+| Programming | Data Structures | 4 | 4 | 4 | **12** | Y2, Y3 |
 | Programming | Object-Oriented Programming | 4 | 4 | 4 | **12** | Y1, Y2 |
 | Programming | Programming | 4 | 4 | 4 | **12** | Y1, Y2 |
 | Software Engineering | HCI & Usability Principles | 4 | 4 | 4 | **12** | Y3 |
@@ -308,12 +314,12 @@ Designed for readable, instructor-friendly operation with **Auto (`Cloud DB → 
 - **Activity Log (`audit`):** Persistent timestamped audit trail recording account signups, password/year requests, and administrative actions across sessions.
 
 <!-- AUTO:START:backend -->
-### Local Server HTTP Endpoints (`serve-local.ps1` — `37` Routes)
+### Local Server HTTP Endpoints (`serve-local.ps1` — `40` Routes)
 - **Player Auth & Requests (`14`):** `/api/auth/change-password`, `/api/auth/health`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/mirror-account`, `/api/auth/profile`, `/api/auth/request-year-change`, `/api/auth/reset`, `/api/auth/reset-password-by-question`, `/api/auth/security-questions`, `/api/auth/session`, `/api/auth/signup`, `/api/auth/update-security-questions`, `/api/auth/verify-security-answer`
 - **Admin Console API (`17`):** `/api/admin/approve-year-request`, `/api/admin/close-room`, `/api/admin/create-user`, `/api/admin/delete-pvp-entry`, `/api/admin/delete-user`, `/api/admin/dismiss-reset-request`, `/api/admin/dismiss-year-request`, `/api/admin/log-activity`, `/api/admin/login`, `/api/admin/logout`, `/api/admin/overview`, `/api/admin/reset-password`, `/api/admin/reset-progress`, `/api/admin/revoke-sessions`, `/api/admin/set-security-notice`, `/api/admin/set-user-year`, `/api/admin/toggle-suspend`
 - **Multiplayer & PvP API (`5`):** `/api/mp/event`, `/api/mp/pvp-leaderboard`, `/api/mp/pvp-reset`, `/api/mp/pvp-result`, `/api/mp/state`
 
-### Supabase PostgreSQL Migrations (`14` Tables · `42` RPC Functions across `12` Files)
+### Supabase PostgreSQL Migrations (`15` Tables · `46` RPC Functions across `14` Files)
 | Migration Script | Tables Created / Referenced | RPC Functions Defined |
 | :--- | :--- | :--- |
 | `supabase/migration-1v1-leaderboard.sql` | `pvp_leaderboard_entries` | `submit_leaderboard_run()`, `submit_pvp_match_result()`, `reset_user_profile()` |
@@ -322,7 +328,9 @@ Designed for readable, instructor-friendly operation with **Auto (`Cloud DB → 
 | `supabase/migration-leaderboard-run-checks.sql` | `users`, `leaderboard_entries` | `upsert_user_profile()`, `reset_user_profile()`, `submit_leaderboard_run()` |
 | `supabase/migration-multiplayer-rooms-realtime.sql` | — | `trg_mp_rooms_touch_ttl()`, `mp_prune_stale_rooms()`, `mp_heartbeat_room()`, `admin_close_multiplayer_room()` |
 | `supabase/migration-password-auth.sql` | `user_credentials`, `user_sessions` | `_serialize_auth_user()`, `_resolve_session_user_id()`, `auth_sign_up()`, `auth_log_in()`, `auth_get_session()`, `auth_logout()`, `auth_save_profile()`, `auth_reset_profile()`, `submit_leaderboard_run()`, `submit_pvp_match_result()` |
+| `supabase/migration-player-runs.sql` | `player_runs` | `auth_get_player_runs()`, `auth_upsert_player_run()`, `auth_delete_player_run()` |
 | `supabase/migration-profile-pin.sql` | — | `upsert_user_profile()`, `reset_user_profile()` |
+| `supabase/migration-public-player-badges.sql` | — | `get_public_player_badges()` |
 | `supabase/migration-rate-limiting.sql` | `api_rate_limits` | `_check_rate_limit()`, `_clear_rate_limit()`, `auth_log_in()`, `auth_request_password_reset()`, `auth_request_year_change()`, `admin_log_in()`, `submit_leaderboard_run()` |
 | `supabase/migration-security-questions.sql` | `user_security_questions` | `_normalize_security_answer()`, `_serialize_auth_user()`, `auth_sign_up()`, `auth_get_security_questions()`, `auth_verify_security_answer()`, `auth_reset_password_with_security_question()`, `auth_update_security_questions()`, `admin_get_overview()` |
 | `supabase/migration-security-safety.sql` | `system_security_notices` | `_serialize_auth_user()`, `auth_log_in()`, `admin_reset_user_password()`, `auth_change_password()`, `admin_set_security_notice()`, `admin_get_overview()` |
@@ -337,14 +345,14 @@ Designed for readable, instructor-friendly operation with **Auto (`Cloud DB → 
 <!-- AUTO:START:inventory -->
 | File Path | Lines | Size (KB) | Functional Role |
 | :--- | :---: | :---: | :--- |
-| [`CHANGES.md`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/CHANGES.md) | 93 | 22.3 | Concise changelog and migration overview aligned with live system revisions |
+| [`CHANGES.md`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/CHANGES.md) | 100 | 25.1 | Concise changelog and migration overview aligned with live system revisions |
 | [`SUPABASE_SETUP.md`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/SUPABASE_SETUP.md) | 26 | 4.1 | Cloud PostgreSQL and Realtime setup instructions |
 | [`admin.html`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/admin.html) | 146 | 6.4 | Standalone Administrator Management Console shell and layout containers |
 | [`css/admin.css`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/css/admin.css) | 1,165 | 21.6 | Styling and responsive grid layouts for the standalone Admin Management Console |
-| [`css/styles.css`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/css/styles.css) | 17,984 | 485.9 | Complete responsive design system (Dark/Light themes, battle cards, skill tree, portrait/landscape media queries) |
+| [`css/styles.css`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/css/styles.css) | 20,333 | 538.3 | Complete responsive design system (Dark/Light themes, battle cards, skill tree, portrait/landscape media queries) |
 | [`data/questions.json`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/data/questions.json) | 5,889 | 220.1 | Authoritative 240-question curriculum bank tagged by category, topic, year (1–4), and difficulty |
-| [`index.html`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/index.html) | 593 | 39.7 | Main player SPA shell (Auth, Quest Hub, Practice, Battle Canvas, Tracker, Maps, Skill Tree, Settings) |
-| [`index.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/index.js) | 12,081 | 493.2 | Game loop, 16-room engine, sprite/animation rendering, physics, save profiles, auth flows, achievements, Hub UI |
+| [`index.html`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/index.html) | 771 | 49.1 | Main player SPA shell (Auth, Quest Hub, Practice, Battle Canvas, Tracker, Maps, Skill Tree, Settings) |
+| [`index.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/index.js) | 12,719 | 521.1 | Game loop, 16-room engine, sprite/animation rendering, physics, save profiles, auth flows, achievements, Hub UI |
 | [`js/admin.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/admin.js) | 2,243 | 97.9 | Admin Console client controller (Supabase RPC + local server fallback, pagination, requests, logs, CRUD) |
 | [`js/arena.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/arena.js) | 101 | 3.3 | Battle arena biome canvas backdrop rendering themes |
 | [`js/audio.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/audio.js) | 974 | 33.2 | Procedural Web Audio synthesizer: SFX + adaptive BGM (ambient explore, chiptune-rock battle, complextro-classical boss) |
@@ -354,21 +362,23 @@ Designed for readable, instructor-friendly operation with **Auto (`Cloud DB → 
 | [`js/classes/Enemy.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/classes/Enemy.js) | 398 | 15.8 | Enemy patrol AI, sprite states, and encounter triggers |
 | [`js/classes/Player.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/classes/Player.js) | 280 | 8.6 | Player movement, gravity, horizontal/vertical collision pushout, sprite states, and door interaction |
 | [`js/classes/Sprite.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/classes/Sprite.js) | 157 | 4.7 | Frame-based sprite sheet loader and animation renderer |
-| [`js/combat.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/combat.js) | 4,590 | 196.6 | AdaptiveDifficulty engine, spaced review, Academic Year gating, Skill Trees, card combat, 3–5 streak exclusive skills |
+| [`js/combat.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/combat.js) | 4,736 | 202.7 | AdaptiveDifficulty engine, spaced review, Academic Year gating, Skill Trees, card combat, 3–5 streak exclusive skills |
 | [`js/data/collisions.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/data/collisions.js) | 294 | 16.6 | Compiled platform, wall, and conveyor collision geometry for all 16 authored rooms |
 | [`js/data/questions.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/data/questions.js) | 5,892 | 220.3 | Compiled browser-ready QUESTION_BANK bundle generated from data/questions.json |
 | [`js/eventListeners.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/eventListeners.js) | 269 | 10.9 | Keyboard and battle hotkey dispatchers across explore, map, skill tree, and combat phases |
 | [`js/font.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/font.js) | 7 | 0.1 | Local bitmap/pixel webfont loader and fallback registration |
-| [`js/mp-matchmaking.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/mp-matchmaking.js) | 783 | 28.0 | 1v1 competitive room creation, invitation codes, Elo rating updates, and match lifecycle |
-| [`js/mp-network.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/mp-network.js) | 1,601 | 60.6 | Cross-device Supabase Realtime + local HTTP 1v1 lobby, presence, and broadcast synchronization |
-| [`js/mp-ui.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/mp-ui.js) | 866 | 39.4 | 1v1 Multiplayer lobby browser, room drawer, and HUD controls |
+| [`js/icons.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/icons.js) | 2,230 | 95.3 | Project source module |
+| [`js/mp-matchmaking.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/mp-matchmaking.js) | 796 | 28.7 | 1v1 competitive room creation, invitation codes, Elo rating updates, and match lifecycle |
+| [`js/mp-network.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/mp-network.js) | 1,623 | 61.8 | Cross-device Supabase Realtime + local HTTP 1v1 lobby, presence, and broadcast synchronization |
+| [`js/mp-ui.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/mp-ui.js) | 1,000 | 46.5 | 1v1 Multiplayer lobby browser, room drawer, and HUD controls |
 | [`js/practice.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/practice.js) | 659 | 28.4 | Non-combat Topic Drill study mode with Adaptive/Mixed/Tier filters and tracker updates |
-| [`js/quests.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/quests.js) | 1,948 | 83.5 | Project source module |
-| [`js/tutorials.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/tutorials.js) | 3,460 | 138.4 | 17 guided interactive page tours and onboarding lessons with Codex Laureate tracking |
+| [`js/quests.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/quests.js) | 1,947 | 83.0 | Project source module |
+| [`js/rank.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/rank.js) | 1,113 | 41.9 | Project source module |
+| [`js/tutorials.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/tutorials.js) | 3,461 | 138.5 | 17 guided interactive page tours and onboarding lessons with Codex Laureate tracking |
 | [`js/utils.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/js/utils.js) | 30 | 0.6 | Shared collision polygon, array, and canvas helper utilities |
 | [`scripts/build-questions.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/scripts/build-questions.js) | 109 | 4.3 | Validates data/questions.json schema/coverage, compiles js/data/questions.js, and triggers doc sync |
 | [`serve-local.cmd`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/serve-local.cmd) | 5 | 0.1 | Windows one-click launcher for serve-local.ps1 |
-| [`serve-local.ps1`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/serve-local.ps1) | 2,158 | 100.4 | Zero-dependency PowerShell HTTP server with PBKDF2-SHA256 Auth API, Admin API, and LAN 1v1 Multiplayer API |
+| [`serve-local.ps1`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/serve-local.ps1) | 2,256 | 105.7 | Zero-dependency PowerShell HTTP server with PBKDF2-SHA256 Auth API, Admin API, and LAN 1v1 Multiplayer API |
 | [`supabase-config.js`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase-config.js) | 5 | 0.1 | Supabase project URL and publishable/anon key configuration |
 | [`supabase/migration-1v1-leaderboard.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-1v1-leaderboard.sql) | 235 | 10.4 | Supabase SQL schema / migration script |
 | [`supabase/migration-admin-console.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-admin-console.sql) | 849 | 35.0 | Supabase SQL schema / migration script |
@@ -376,12 +386,14 @@ Designed for readable, instructor-friendly operation with **Auto (`Cloud DB → 
 | [`supabase/migration-leaderboard-run-checks.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-leaderboard-run-checks.sql) | 387 | 12.4 | Supabase SQL schema / migration script |
 | [`supabase/migration-multiplayer-rooms-realtime.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-multiplayer-rooms-realtime.sql) | 182 | 6.3 | Supabase SQL schema / migration script |
 | [`supabase/migration-password-auth.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-password-auth.sql) | 634 | 21.3 | Supabase SQL schema / migration script |
+| [`supabase/migration-player-runs.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-player-runs.sql) | 198 | 6.3 | Supabase SQL schema / migration script |
 | [`supabase/migration-profile-pin.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-profile-pin.sql) | 164 | 5.0 | Supabase SQL schema / migration script |
+| [`supabase/migration-public-player-badges.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-public-player-badges.sql) | 37 | 1.2 | Supabase SQL schema / migration script |
 | [`supabase/migration-rate-limiting.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-rate-limiting.sql) | 490 | 17.2 | Supabase SQL schema / migration script |
 | [`supabase/migration-security-questions.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-security-questions.sql) | 569 | 22.7 | Supabase SQL schema / migration script |
 | [`supabase/migration-security-safety.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-security-safety.sql) | 423 | 16.4 | Supabase SQL schema / migration script |
 | [`supabase/migration-unique-username-no-password.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/migration-unique-username-no-password.sql) | 243 | 7.2 | Supabase SQL schema / migration script |
-| [`supabase/schema.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/schema.sql) | 493 | 18.0 | Supabase SQL schema / migration script |
+| [`supabase/schema.sql`](file:///C:/Users/brend/Downloads/kings-and-pigs-main%20(2)/bytebound/supabase/schema.sql) | 497 | 18.2 | Supabase SQL schema / migration script |
 <!-- AUTO:END:inventory -->
 
 ---
@@ -410,44 +422,44 @@ Designed for readable, instructor-friendly operation with **Auto (`Cloud DB → 
 <!-- AUTO:START:revisions -->
 | Timestamp | Trigger | Changed Areas / Files | Revision Summary |
 | :--- | :--- | :--- | :--- |
-| `2026-11-28 17:05:02` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 17:05:00` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
-| `2026-11-28 17:04:49` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 17:04:47` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
-| `2026-11-28 17:04:38` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 17:04:35` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
-| `2026-11-28 17:04:21` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 17:04:16` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
-| `2026-11-28 17:03:52` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 17:03:49` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
-| `2026-11-28 17:03:29` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
-| `2026-11-28 17:03:27` | `agent-edit` | Auth, Backend & SQL Schema (`supabase/migration-security-questions.sql`) | Auto-synced after agent update to `supabase/migration-security-questions.sql`. |
-| `2026-11-28 17:03:25` | `agent-edit` | Auth, Backend & SQL Schema (`serve-local.ps1`) | Auto-synced after agent update to `serve-local.ps1`. |
-| `2026-11-28 16:49:35` | `manual` | Documentation Sync | Fix startup TDZ crash (thirdSecQEnabled) that blocked login screen interactions |
-| `2026-11-28 16:48:08` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 16:48:02` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
-| `2026-11-28 16:48:00` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 16:33:53` | `manual` | Documentation Sync | Make security recovery question dropdowns mutually exclusive across Sign-Up and Settings |
-| `2026-11-28 16:33:03` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
-| `2026-11-28 16:32:36` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 14:18:41` | `manual` | Documentation Sync | Remove SP/Skill Tree button and [U] access outside active runs |
-| `2026-11-28 14:18:24` | `agent-edit` | Documentation/Config (`js/eventListeners.js`) | Auto-synced after agent update to `js/eventListeners.js`. |
-| `2026-11-28 14:18:11` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 14:18:01` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
-| `2026-11-28 13:59:56` | `manual` | Documentation Sync | Replace admin password resets with self-service multi-question security recovery and remove admin password-change authority |
-| `2026-11-28 13:57:44` | `agent-edit` | Documentation/Config (`CHANGES.md`) | Auto-synced after agent update to `CHANGES.md`. |
-| `2026-11-28 13:57:36` | `agent-edit` | Documentation/Config (`SUPABASE_SETUP.md`) | Auto-synced after agent update to `SUPABASE_SETUP.md`. |
-| `2026-11-28 13:55:27` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
-| `2026-11-28 13:54:03` | `agent-edit` | Admin Console (`js/admin.js`) | Auto-synced after agent update to `js/admin.js`. |
-| `2026-11-28 13:53:48` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
-| `2026-11-28 13:53:23` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
-| `2026-11-28 13:53:17` | `agent-edit` | Admin Console (`admin.html`) | Auto-synced after agent update to `admin.html`. |
-| `2026-11-28 13:52:47` | `agent-edit` | Auth, Backend & SQL Schema (`serve-local.ps1`) | Auto-synced after agent update to `serve-local.ps1`. |
-| `2026-11-28 13:52:44` | `agent-edit` | Auth, Backend & SQL Schema (`supabase/migration-security-questions.sql`) | Auto-synced after agent update to `supabase/migration-security-questions.sql`. |
-| `2026-11-28 13:09:52` | `manual` | Documentation Sync | Revised Capstone Chapters 1-5 manuscripts to align with all live BYTEBOUND features (420Q/7 disciplines, Admin Console, password auth, Overclock Tree, Hit-Shields, Quests, 54 achievements) |
-| `2026-11-28 13:06:48` | `agent-edit` | Documentation/Config (`CHANGES.md`) | Auto-synced after agent update to `CHANGES.md`. |
-| `2026-11-28 12:26:59` | `manual` | Documentation Sync | Integrated Chapter 1 preliminary needs assessment (N=49) and ISO/IEC 25010 Actual User evaluation (N=67) into capstone manuscripts |
-| `2026-11-28 12:26:17` | `agent-edit` | Documentation/Config (`CHANGES.md`) | Auto-synced after agent update to `CHANGES.md`. |
-| `2026-11-28 01:39:49` | `manual` | Documentation Sync | Base Blood Hint cost on Max HP and require strictly more HP than cost |
-| `2026-11-28 01:39:35` | `agent-edit` | Combat & Exclusive Skills (`js/combat.js`) | Auto-synced after agent update to `js/combat.js`. |
+| `2026-12-03 13:13:17` | `manual` | Documentation Sync | Removed residual yellow background shading from Chapter 4 user evaluation discussion paragraph and Table 10 cells in manuscript DOCX and PDF |
+| `2026-12-03 12:46:56` | `manual` | Documentation Sync | Integrated N = 8 IT Expert ISO/IEC 25010:2023 survey results into manuscript Chapters 1-5, Tables 3 and 10, and Figure 23; fixed Table 2/3 widths and added Word Print-Layout settings.xml |
+| `2026-12-03 12:45:32` | `agent-edit` | Documentation/Config (`CHANGES.md`) | Auto-synced after agent update to `CHANGES.md`. |
+| `2026-12-03 03:30:59` | `manual` | Documentation Sync | Updated complete manuscript (Chapters 1–5 DOCX & PDF) with new features, IT expert evaluation iterative refinements, readable enlarged system figures, and verified PLMun logo border |
+| `2026-12-03 03:17:44` | `agent-edit` | Documentation/Config (`CHANGES.md`) | Auto-synced after agent update to `CHANGES.md`. |
+| `2026-12-03 02:33:33` | `manual` | Documentation Sync | Aligned 3-tab Quests bar to full width, fixed player_runs JSON serialization & immediate DB sync, enforced strict 1st-year curriculum filtering excluding Discrete Math/Networking/out-of-year subtopics, and differentiated Skill Tree Year-Level Lock vs Skill-Set Pact Lock UI |
+| `2026-12-03 02:22:36` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
+| `2026-12-03 02:22:21` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
+| `2026-12-03 02:21:57` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
+| `2026-12-03 02:19:52` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
+| `2026-12-03 02:19:29` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
+| `2026-12-03 02:18:43` | `agent-edit` | Core Engine & Hub (`index.js`) | Auto-synced after agent update to `index.js`. |
+| `2026-12-03 02:18:03` | `agent-edit` | Combat & Exclusive Skills (`js/combat.js`) | Auto-synced after agent update to `js/combat.js`. |
+| `2026-12-03 02:17:45` | `build-questions` | Curriculum Question Bank (`data/questions.json`, `js/data/questions.js`) | Rebuilt question bank (420 questions: Y1:50 Y2:182 Y3:156 Y4:32). |
+| `2026-12-03 02:17:16` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
+| `2026-12-03 02:00:55` | `manual` | Documentation Sync | Remove Supply Crates tab from Quests panel and revamp Supply Crate card draft UI |
+| `2026-12-03 01:58:07` | `agent-edit` | Documentation/Config (`js/quests.js`) | Auto-synced after agent update to `js/quests.js`. |
+| `2026-12-03 01:57:45` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
+| `2026-12-03 01:57:40` | `agent-edit` | Documentation/Config (`js/quests.js`) | Auto-synced after agent update to `js/quests.js`. |
+| `2026-12-03 01:57:21` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
+| `2026-12-03 01:57:14` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
+| `2026-12-03 01:57:09` | `agent-edit` | Documentation/Config (`js/quests.js`) | Auto-synced after agent update to `js/quests.js`. |
+| `2026-12-03 01:43:51` | `manual` | Documentation Sync | Clean up Player Profile Icons, Frames, and Titles panel CSS and add 5 new open-gap pixel frames (15 total) |
+| `2026-12-03 01:41:10` | `agent-edit` | Documentation/Config (`js/icons.js`) | Auto-synced after agent update to `js/icons.js`. |
+| `2026-12-03 01:40:18` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
+| `2026-12-03 01:40:12` | `agent-edit` | Documentation/Config (`js/icons.js`) | Auto-synced after agent update to `js/icons.js`. |
+| `2026-12-03 01:39:51` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
+| `2026-12-03 01:39:41` | `agent-edit` | Documentation/Config (`js/icons.js`) | Auto-synced after agent update to `js/icons.js`. |
+| `2026-12-03 01:38:15` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
+| `2026-12-03 01:32:26` | `manual` | UI Shell & Styling (`css/styles.css`) | Style Player Profile Equip, Unequip, and Done buttons to match Bytebound pixel theme |
+| `2026-12-03 01:30:19` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
+| `2026-12-03 01:29:54` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
+| `2026-12-03 01:29:49` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
+| `2026-12-03 01:23:59` | `manual` | Documentation Sync | Revamp Rank Panel to Bytebound pixel theme and fix proportional icon frame alignment and truncated CSS |
+| `2026-12-03 01:21:59` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
+| `2026-12-03 01:18:19` | `agent-edit` | UI Shell & Styling (`index.html`) | Auto-synced after agent update to `index.html`. |
+| `2026-12-03 01:16:53` | `agent-edit` | Documentation Sync | Auto-synced after agent update to `index.html`. |
+| `2026-12-03 01:16:44` | `agent-edit` | UI Shell & Styling (`css/styles.css`) | Auto-synced after agent update to `css/styles.css`. |
+| `2026-12-03 01:16:37` | `agent-edit` | Documentation/Config (`js/icons.js`) | Auto-synced after agent update to `js/icons.js`. |
+| `2026-12-03 00:34:06` | `manual` | UI Shell & Styling, Documentation/Config (`css/styles.css`, `js/icons.js`) | Refined border-framed avatar sizing and leaderboard tier spacing |
 <!-- AUTO:END:revisions -->

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Bytebound · CITCS Quest</title>
   <script src="js/font.js?v=2"></script>
-  <link rel="stylesheet" href="css/styles.css?v=61" />
+  <link rel="stylesheet" href="css/styles.css?v=77" />
 </head>
 <body>
   <div class="global-security-banner" id="globalSecurityBanner" role="status" aria-live="polite" hidden>
@@ -134,8 +134,20 @@
       </div>
       <div class="profile-actions">
         <button class="topbar-tour-button" id="topbarTourButton" type="button" aria-label="Replay page tutorial" title="Replay page tutorial">? Tour</button>
-        <button type="button" class="topbar-title-slot" id="playerTitleSlot" hidden title="Manage Prestige Titles [O]"></button>
-        <span class="player-badge" id="playerBadge">KNIGHT</span>
+        <button
+          type="button"
+          class="player-badge"
+          id="playerBadge"
+          title="Customize Player Icon &amp; Prestige Title"
+          aria-label="Open Player Profile Customization"
+          data-bubble-tag="PLAYER PROFILE"
+          data-bubble-title="Icons &amp; Titles"
+          data-bubble-desc="Click your username badge to switch between 16 pixel icons and 13 unlockable Prestige Titles."
+        >
+          <span class="player-badge-icon" id="playerBadgeIcon" aria-hidden="true"></span>
+          <span class="player-badge-name" id="playerBadgeName">KNIGHT</span>
+          <span class="player-badge-title" id="playerBadgeTitle" hidden></span>
+        </button>
       </div>
     </header>
     <div class="account-security-alert" id="accountSecurityAlert" role="alert" aria-live="polite" hidden>
@@ -182,11 +194,23 @@
               <button class="practice-mode-button cta" id="practiceModeButton" type="button" data-bubble-tag="SANDBOX" data-bubble-title="Practice Mode" data-bubble-desc="Rehearse combat in a temporary no-save run without modifying your stats or leaderboard.">Practice Mode</button>
             </div>
           </div>
-          <div class="welcome-insights" aria-label="Difficulty and controls">
-            <article class="welcome-insight difficulty-insight">
-              <div><span class="welcome-insight-label">ADAPTIVE DIFFICULTY</span><strong id="diffTxt">EASY</strong><small>Scales with your accuracy</small></div>
-              <span class="welcome-insight-mark" aria-hidden="true">AD</span>
-            </article>
+          <div class="welcome-insights" aria-label="Semi-ranking and controls">
+            <button
+              type="button"
+              class="welcome-insight rank-insight"
+              id="rankInsightButton"
+              data-rank-id="newbie"
+              aria-label="Open Rank Progression Ladder"
+            >
+              <span class="rank-insight-icon" id="rankInsightIcon" aria-hidden="true"></span>
+              <div class="rank-insight-body">
+                <span class="welcome-insight-label" id="rankInsightTierTag">TIER I</span>
+                <strong id="rankInsightName">NEWBIE</strong>
+                <div class="rank-insight-bar" aria-hidden="true"><i id="rankInsightBarFill"></i></div>
+                <small id="rankInsightSub">Brand new; learning the absolute basics.</small>
+              </div>
+              <span class="welcome-insight-mark rank-insight-cta" aria-hidden="true">▸</span>
+            </button>
             <article class="welcome-insight controls-insight">
               <div><span class="welcome-insight-label">CONTROLS</span><strong>A/D · W · ↑ · M · U · O · 1-4</strong><small>Move, jump, door, map, skills, quests, answer</small></div>
               <span class="welcome-insight-mark" aria-hidden="true">KEY</span>
@@ -561,6 +585,158 @@
     </section>
   </div>
 
+  <div class="icon-changer-backdrop" id="iconChangerModal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="iconChangerTitle">
+    <section class="icon-changer-shell">
+      <div class="profile-panel-layout">
+        <aside class="profile-panel-sidebar" aria-label="Profile sections">
+          <div class="profile-sidebar-head">
+            <span class="eyebrow">PLAYER PROFILE</span>
+          </div>
+          <div class="profile-sidebar-card">
+            <div class="profile-sidebar-avatar pi-starter" id="profileSidebarIcon" aria-hidden="true"></div>
+            <div class="profile-sidebar-meta">
+              <strong id="profileSidebarName">KNIGHT</strong>
+              <div class="profile-sidebar-title" id="profileSidebarTitle">
+                <span class="profile-sidebar-notitle">No Title</span>
+              </div>
+            </div>
+          </div>
+          <nav class="profile-panel-nav" role="tablist" aria-label="Customization sections">
+            <button type="button" class="profile-nav-btn is-active" data-profile-tab="icons" role="tab" aria-selected="true">
+              <span class="profile-nav-num">01</span>
+              <span class="profile-nav-label">Icons</span>
+              <span class="profile-nav-count" id="profileNavIconsCount">10/16</span>
+            </button>
+            <button type="button" class="profile-nav-btn" data-profile-tab="frames" role="tab" aria-selected="false">
+              <span class="profile-nav-num">02</span>
+              <span class="profile-nav-label">Frames</span>
+              <span class="profile-nav-count" id="profileNavFramesCount">1/10</span>
+            </button>
+            <button type="button" class="profile-nav-btn" data-profile-tab="titles" role="tab" aria-selected="false">
+              <span class="profile-nav-num">03</span>
+              <span class="profile-nav-label">Titles</span>
+              <span class="profile-nav-count" id="profileNavTitlesCount">0/13</span>
+            </button>
+          </nav>
+          <p class="profile-sidebar-note">Equipped icon, frame &amp; title appear inside your top-right nameplate, 1v1 Arena, and Leaderboards.</p>
+        </aside>
+
+        <div class="profile-panel-main">
+          <header class="icon-changer-head">
+            <div>
+              <span class="eyebrow" id="iconChangerEyebrow">AVATAR LOADOUT</span>
+              <h2 id="iconChangerTitle">Player Icons</h2>
+            </div>
+            <div class="icon-changer-head-right">
+              <span class="icon-unlocked-count" id="iconUnlockedCount">10 / 16 UNLOCKED</span>
+              <button type="button" class="icon-changer-close" id="closeIconChangerBtn" aria-label="Close Player Profile Panel">Close</button>
+            </div>
+          </header>
+
+          <div class="profile-tab-pane" id="profileTabIcons" role="tabpanel">
+            <div class="icon-preview-card">
+              <div class="icon-preview-frame pi-starter" id="iconPreviewArt" aria-hidden="true"></div>
+              <div class="icon-preview-info">
+                <div class="icon-preview-top">
+                  <h3 id="iconPreviewName">Silicon Architect</h3>
+                  <span class="icon-rarity-chip pi-starter" id="iconPreviewRarity">Starter</span>
+                </div>
+                <p class="icon-preview-desc" id="iconPreviewDesc">Precision microchip forged for systems thinkers.</p>
+                <p class="icon-preview-req is-unlocked" id="iconPreviewReq"></p>
+              </div>
+              <div class="icon-preview-cta">
+                <button type="button" class="icon-equip-btn" id="iconPreviewEquipBtn" disabled>Equipped ✓</button>
+              </div>
+            </div>
+
+            <section class="icon-section" aria-labelledby="starterIconsHeading">
+              <div class="icon-section-head">
+                <h3 id="starterIconsHeading">Starter Icons</h3>
+                <span class="icon-section-sub">10 distinct IT &amp; Knight icons · Ready to use</span>
+              </div>
+              <div class="icon-grid" id="starterIconsGrid"></div>
+            </section>
+
+            <section class="icon-section" aria-labelledby="unlockableIconsHeading">
+              <div class="icon-section-head">
+                <h3 id="unlockableIconsHeading">Unique Prestige Icons</h3>
+                <span class="icon-section-sub">Rare · Epic · Legendary · Mythic (#ff3d7f)</span>
+              </div>
+              <div class="icon-grid is-unlockable" id="unlockableIconsGrid"></div>
+            </section>
+          </div>
+
+          <div class="profile-tab-pane" id="profileTabFrames" role="tabpanel" hidden>
+            <div class="icon-preview-card frame-preview-card">
+              <div class="icon-preview-frame pi-starter" id="framePreviewArt" aria-hidden="true"></div>
+              <div class="icon-preview-info">
+                <div class="icon-preview-top">
+                  <h3 id="framePreviewName">Corner Brackets</h3>
+                  <span class="icon-rarity-chip pi-starter" id="framePreviewRarity">Free · Starter</span>
+                </div>
+                <p class="icon-preview-desc" id="framePreviewDesc">Crisp tactical corner brackets leaving every edge wide open.</p>
+                <p class="icon-preview-req is-unlocked" id="framePreviewReq"></p>
+              </div>
+              <div class="icon-preview-cta frame-preview-actions">
+                <button type="button" class="icon-equip-btn" id="framePreviewEquipBtn" disabled>Equipped ✓</button>
+                <button type="button" class="profile-title-clear-btn frame-unequip-btn" id="frameUnequipBtn">Unequip</button>
+              </div>
+            </div>
+
+            <section class="icon-section" aria-labelledby="freeFramesHeading">
+              <div class="icon-section-head">
+                <h3 id="freeFramesHeading">Starter Frame</h3>
+                <span class="icon-section-sub">Open-gap pixel corners · Highlights icon rarity border</span>
+              </div>
+              <div class="icon-grid" id="freeFramesGrid"></div>
+            </section>
+
+            <section class="icon-section" aria-labelledby="unlockableFramesHeading">
+              <div class="icon-section-head">
+                <h3 id="unlockableFramesHeading">Prestige Ornament Frames</h3>
+                <span class="icon-section-sub">Easy to Extreme · More ornate as difficulty climbs · Mythic (#ff3d7f)</span>
+              </div>
+              <div class="icon-grid is-unlockable" id="unlockableFramesGrid"></div>
+            </section>
+          </div>
+
+          <div class="profile-tab-pane" id="profileTabTitles" role="tabpanel" hidden>
+            <div class="profile-equipped-title-bar" id="profileEquippedTitleBar"></div>
+            <div class="prestige-wardrobe-grid profile-titles-grid" id="profileTitlesGrid"></div>
+          </div>
+
+          <footer class="icon-changer-foot">
+            <small>Customize your icon, open-gap border frame &amp; prestige title across Topbar, 1v1 Arena, and Leaderboards.</small>
+            <button type="button" class="icon-done-btn" id="doneIconChangerBtn">Done</button>
+          </footer>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="rank-modal-backdrop" id="rankLadderModal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="rankLadderTitle">
+    <section class="rank-modal-shell">
+      <header class="rank-modal-head">
+        <div class="rank-modal-brand">
+          <span class="eyebrow">RANK PROGRESSION</span>
+          <h2 id="rankLadderTitle">Competitive Ladder</h2>
+        </div>
+        <div class="rank-modal-controls">
+          <button type="button" class="rank-snap-btn" id="rankSnapCurrentBtn" hidden>My Rank</button>
+          <button type="button" class="rank-nav-btn" id="rankScrollLeftBtn" aria-label="Scroll ranks left">◀</button>
+          <button type="button" class="rank-nav-btn" id="rankScrollRightBtn" aria-label="Scroll ranks right">▶</button>
+          <button type="button" class="rank-modal-close" id="closeRankLadderBtn" aria-label="Close Rank Ladder">✕</button>
+        </div>
+      </header>
+
+      <div class="rank-spotlight" id="rankSpotlight"></div>
+
+      <div class="rank-track-viewport" id="rankTrackViewport" tabindex="0" aria-label="Horizontal rank progression track">
+        <div class="rank-track-stage" id="rankTrackStage"></div>
+      </div>
+    </section>
+  </div>
+
   <script
     src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.1/gsap.min.js"
     integrity="sha512-Mf/xUqfWvDIr+1B6zfnIDIiG7XHzyP/guXUWgV6PgaQoIFeXkJQR5XWh9fqAiCiRCpemabt3naV4jhDWVnuYDQ=="
@@ -569,7 +745,7 @@
   ></script>
   <script src="js/utils.js"></script>
   <script src="js/data/collisions.js?v=40"></script>
-  <script src="js/data/questions.js?v=8"></script>
+  <script src="js/data/questions.js?v=9"></script>
   <script src="js/classes/CollisionBlock.js?v=8"></script>
   <script src="js/classes/Sprite.js?v=7"></script>
   <script src="js/classes/Player.js?v=15"></script>
@@ -578,15 +754,17 @@
   <script src="js/audio.js?v=15"></script>
   <script src="js/cards.js?v=12"></script>
   <script src="js/arena.js?v=11"></script>
-  <script src="js/combat.js?v=84"></script>
-  <script src="js/quests.js?v=6"></script>
+  <script src="js/combat.js?v=89"></script>
+  <script src="js/quests.js?v=11"></script>
   <script src="js/practice.js?v=16"></script>
   <script src="js/eventListeners.js?v=27"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="js/mp-network.js?v=7"></script>
-  <script src="js/mp-matchmaking.js?v=9"></script>
-  <script src="js/mp-ui.js?v=8"></script>
-  <script src="index.js?v=193"></script>
-  <script src="js/tutorials.js?v=19"></script>
+  <script src="js/icons.js?v=9"></script>
+  <script src="js/rank.js?v=5"></script>
+  <script src="js/mp-network.js?v=9"></script>
+  <script src="js/mp-matchmaking.js?v=11"></script>
+  <script src="js/mp-ui.js?v=11"></script>
+  <script src="index.js?v=201"></script>
+  <script src="js/tutorials.js?v=21"></script>
 </body>
 </html>

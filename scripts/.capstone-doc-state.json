@@ -1,14 +1,14 @@
 {
-  "lastUpdated": "2026-11-28 17:29:53",
+  "lastUpdated": "2026-12-03 13:49:36",
   "fileHashes": {
-    "CHANGES.md": "dbe70907e390f74c492f5173e4a7787f7a71a0b02ea88bff12c84e3451632309",
+    "CHANGES.md": "5b508a714ed971153eb1cca4619a017a92b1428c8a97e130d618729c5f392d84",
     "SUPABASE_SETUP.md": "c40d930d497d699eea2ce64538584d3e9f29f0cd0c59bab28cc66534c1d84560",
     "admin.html": "c54a7393c3a45bd1ad0e582a026111ecba0cf4c2d0ee42f84dbb968cb103b78a",
     "css/admin.css": "e90af5d80a8a673fb93e520f76190bffbfd6ac6cb76e3f087c75280e886163b9",
-    "css/styles.css": "21fa6d996cab672824362f532f82cf58e6f200ae50185d34af3aabdbf990031d",
-    "data/questions.json": "97c768b0cb1970c3f82f1b3dc414afac1079fe1db1e134d3b808fbeef3a03c98",
-    "index.html": "021343b47a00277a546cc7687593e8df2f2b795c7fb7003e4869b0e734352278",
-    "index.js": "c0a10c36ddf459c0a4769935ab61e001a421c1e28f9176911beb1c16ccdd63c5",
+    "css/styles.css": "c780f85f1b73866c8291ecb984a8d56c7963783d4422bc8ef24e91077cd39749",
+    "data/questions.json": "9bd01dbd8907b606e38edff6b546966055c6d589bca83ddc9b4214ccbee09f7c",
+    "index.html": "6c08af91e240d03956bef4d78d8e87b6ccf55c4af4def7f6e19b130fa11e6926",
+    "index.js": "bf10d60bd7af454b519faf7afff75541b3ac47e86c9d2426989475c9d4cdc69a",
     "js/admin.js": "6e280ae5ef17be4646a28735cfd1cbd1274c2dab55dc1eb05d003795aa746754",
     "js/arena.js": "d3a6cbd16e65ab62f672be2efd2101ead7b406ebbc548be1cb5218e5c37b80ed",
     "js/audio.js": "97347de761983a5b70d5cbaededd703f0a0cd5a867cd659a9e6d1ee2367ced41",
@@ -18,21 +18,23 @@
     "js/classes/Enemy.js": "71b07e7faf3fbffa940d3274d46caceac0eb655428086592b9f25a42085b0896",
     "js/classes/Player.js": "e7ba19b4f81b926d43d516434147f0b561c3463ce27e21896cf0ab703b6aa03e",
     "js/classes/Sprite.js": "c69edeed222ced4fd9de897b3c94cfc5390c5bd923c962a435d9cf9ffa0ffbaf",
-    "js/combat.js": "6b0f52d3de5a33aeda0e65dccf4bf5dcae845b8c38781240f356392bd09eba25",
+    "js/combat.js": "3f288eea9d5d61acf60410a9684e92d8f0746564dc8fe483ee2e0a85e2e0a8f9",
     "js/data/collisions.js": "e0c402744fb54110ab639f69c8154e9d865b6f9207815e00570d59d9b454c9e5",
-    "js/data/questions.js": "ab7515a21ae5b9021509cd2ac22e9c20ba3572d15baba0893cd661d3188effd6",
+    "js/data/questions.js": "28717f1167fc629073345a4412875394739293d6d0157222bc85fc4072813413",
     "js/eventListeners.js": "60a02f738f6ba71336df972708d706d66e08dfe7323e8432d7d837cb481e3423",
     "js/font.js": "47033d7606f99faa816ffb1ca38881aba9c179e29edab007b63728b260f3f74b",
-    "js/mp-matchmaking.js": "8ee3c0b520d9ac9a56b1d0d62c27eacfd6f4d66b2234c6293e16a4be779c54e5",
-    "js/mp-network.js": "6a23b32be434fa94a4f030b99c6e92aafceec59976af475551912254d1b6bef8",
-    "js/mp-ui.js": "e4f7e77abef2a3a7a0ac667594730d3ac7797f3f4b2299513dc1d5b0ab1265ab",
+    "js/icons.js": "ad37f054dad985d6d017858a6b2598711ce2e4a45760c0b90875907eea66b1f8",
+    "js/mp-matchmaking.js": "a2ae3d0950d876d49c9bcb54a88d40e0b2d60330da4813c0de595d94b40b565d",
+    "js/mp-network.js": "3276de6d55a6e771398f174b55f26378577c7798bb7b41af826a7c77bfa0c2e4",
+    "js/mp-ui.js": "1dc79f077ecfea1ae785635600f102b2eb444d68b2f0f960a967bf7b826ccfca",
     "js/practice.js": "0761574c85a9449e7002543858b08d4891ee9e15298425e856f0bf5bd2fb7e5c",
-    "js/quests.js": "8303f7b1d00e252f3c4401cb49845aed9b3dffab38a1f24475b2d79f7b025dae",
-    "js/tutorials.js": "718b0214af12b1a16a1200d48f9df6abdbd9ecb8ce0e683a844a879cc460f055",
+    "js/quests.js": "2fe106ad9281de62855ea961582ca64a4ab2fab075d370ff2d077fd8ced11c52",
+    "js/rank.js": "57b68d78f3a5858834805203a53d7e43d953cc78f414d9723a90c4b924f95693",
+    "js/tutorials.js": "9799e558c159c9ea1d7320255afa1d1c028a94e6f2867fe6b1339da3ec23a477",
     "js/utils.js": "d3629dc694f5ae55429e4846c31b8e69624dcc021ac8e7c57421022b3d38b9b1",
     "scripts/build-questions.js": "ffc4720d7a653d2f8bc59c54b43001add6bdf04f5b47388d2d536b2f31aafbe0",
     "serve-local.cmd": "4ea3fe4f34d799613213af36c2aa59f5a4b85e606dfd864e30bfbf954c14a684",
-    "serve-local.ps1": "3df0f4c51e332fc6235eb019d1cb06f2127b5cb7aefb5449edc8aed622fdfe4b",
+    "serve-local.ps1": "fd9aa92db85043ffcb7c96663a8e6bae70305c42c0e6db095bba227ab4edfc55",
     "supabase-config.js": "fbe12e6600681b8973c166c672574ab3c9c3b0d60b971f341091064ff0793046",
     "supabase/migration-1v1-leaderboard.sql": "f0f6e038ddaefd93209177694107d3eb9db9b6b1f60497eeb90c347abba7103b",
     "supabase/migration-admin-console.sql": "f17df8c17e71408e5bc864f9ad017d2315c550b5fcc40db8c73592f06e166a30",
@@ -40,313 +42,315 @@
     "supabase/migration-leaderboard-run-checks.sql": "628d7b88b96414f7bcf30c4143a126664ca7d401a8965762cc68d7e633f742c8",
     "supabase/migration-multiplayer-rooms-realtime.sql": "7be14928e3739ad3ce73319df18bf1bf3eb20d4ad57294b31bdc615cbaa6cc35",
     "supabase/migration-password-auth.sql": "174e8c035a601afdb0b461bf65fc8dfb9133a58f808607f22214d884b8716701",
+    "supabase/migration-player-runs.sql": "067789940c122d5d4391a85d78a3cc70373c3c9a115652d39797036a3419dec0",
     "supabase/migration-profile-pin.sql": "dc035d329d089641d52402bf508525ad81440dbbb7571f117de2100671177a63",
+    "supabase/migration-public-player-badges.sql": "91df091974df792faad2875f9701bdb779b7afcac5c2cea99372d1cf3296d8bb",
     "supabase/migration-rate-limiting.sql": "5cae59375e1a61a031708da3e1ebdf275d6782a64c591e5fbc6b72791f4015ab",
     "supabase/migration-security-questions.sql": "1310de4c6ec6549ad1bc6cbd59497d3bf0dcd53afa584fe9a0f8c6c9f03a57cc",
     "supabase/migration-security-safety.sql": "25e127346522c299d065a19c431016683e9c842a61b04948c02d19e6588f777c",
     "supabase/migration-unique-username-no-password.sql": "94b999546c09935d8f0b304b9b9e62f73cd0167a90f3b8e1022abebdf86b399d",
-    "supabase/schema.sql": "4e569da949e958e77440b2128d9948af420471a015719ccbfc8864f58a0c423a"
+    "supabase/schema.sql": "22cc3b09d4bf3bff7f171e060665409c32d6081e2eac1923b9e1a0e3dd41e9a9"
   },
   "revisionHistory": [
     {
-      "timestamp": "2026-11-28 17:05:02",
-      "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
-    },
-    {
-      "timestamp": "2026-11-28 17:05:00",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`css/styles.css`)",
-      "summary": "Auto-synced after agent update to `css/styles.css`."
-    },
-    {
-      "timestamp": "2026-11-28 17:04:49",
-      "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
-    },
-    {
-      "timestamp": "2026-11-28 17:04:47",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`index.html`)",
-      "summary": "Auto-synced after agent update to `index.html`."
-    },
-    {
-      "timestamp": "2026-11-28 17:04:38",
-      "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
-    },
-    {
-      "timestamp": "2026-11-28 17:04:35",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`index.html`)",
-      "summary": "Auto-synced after agent update to `index.html`."
-    },
-    {
-      "timestamp": "2026-11-28 17:04:21",
-      "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
-    },
-    {
-      "timestamp": "2026-11-28 17:04:16",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`index.html`)",
-      "summary": "Auto-synced after agent update to `index.html`."
-    },
-    {
-      "timestamp": "2026-11-28 17:03:52",
-      "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
-    },
-    {
-      "timestamp": "2026-11-28 17:03:49",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`index.html`)",
-      "summary": "Auto-synced after agent update to `index.html`."
-    },
-    {
-      "timestamp": "2026-11-28 17:03:29",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`css/styles.css`)",
-      "summary": "Auto-synced after agent update to `css/styles.css`."
-    },
-    {
-      "timestamp": "2026-11-28 17:03:27",
-      "trigger": "agent-edit",
-      "areas": "Auth, Backend & SQL Schema (`supabase/migration-security-questions.sql`)",
-      "summary": "Auto-synced after agent update to `supabase/migration-security-questions.sql`."
-    },
-    {
-      "timestamp": "2026-11-28 17:03:25",
-      "trigger": "agent-edit",
-      "areas": "Auth, Backend & SQL Schema (`serve-local.ps1`)",
-      "summary": "Auto-synced after agent update to `serve-local.ps1`."
-    },
-    {
-      "timestamp": "2026-11-28 16:49:35",
+      "timestamp": "2026-12-03 13:13:17",
       "trigger": "manual",
       "areas": "Documentation Sync",
-      "summary": "Fix startup TDZ crash (thirdSecQEnabled) that blocked login screen interactions"
+      "summary": "Removed residual yellow background shading from Chapter 4 user evaluation discussion paragraph and Table 10 cells in manuscript DOCX and PDF"
     },
     {
-      "timestamp": "2026-11-28 16:48:08",
-      "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
-    },
-    {
-      "timestamp": "2026-11-28 16:48:02",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`index.html`)",
-      "summary": "Auto-synced after agent update to `index.html`."
-    },
-    {
-      "timestamp": "2026-11-28 16:48:00",
-      "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
-    },
-    {
-      "timestamp": "2026-11-28 16:33:53",
+      "timestamp": "2026-12-03 12:46:56",
       "trigger": "manual",
       "areas": "Documentation Sync",
-      "summary": "Make security recovery question dropdowns mutually exclusive across Sign-Up and Settings"
+      "summary": "Integrated N = 8 IT Expert ISO/IEC 25010:2023 survey results into manuscript Chapters 1-5, Tables 3 and 10, and Figure 23; fixed Table 2/3 widths and added Word Print-Layout settings.xml"
     },
     {
-      "timestamp": "2026-11-28 16:33:03",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`index.html`)",
-      "summary": "Auto-synced after agent update to `index.html`."
-    },
-    {
-      "timestamp": "2026-11-28 16:32:36",
-      "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
-    },
-    {
-      "timestamp": "2026-11-28 14:18:41",
-      "trigger": "manual",
-      "areas": "Documentation Sync",
-      "summary": "Remove SP/Skill Tree button and [U] access outside active runs"
-    },
-    {
-      "timestamp": "2026-11-28 14:18:24",
-      "trigger": "agent-edit",
-      "areas": "Documentation/Config (`js/eventListeners.js`)",
-      "summary": "Auto-synced after agent update to `js/eventListeners.js`."
-    },
-    {
-      "timestamp": "2026-11-28 14:18:11",
-      "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
-    },
-    {
-      "timestamp": "2026-11-28 14:18:01",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`index.html`)",
-      "summary": "Auto-synced after agent update to `index.html`."
-    },
-    {
-      "timestamp": "2026-11-28 13:59:56",
-      "trigger": "manual",
-      "areas": "Documentation Sync",
-      "summary": "Replace admin password resets with self-service multi-question security recovery and remove admin password-change authority"
-    },
-    {
-      "timestamp": "2026-11-28 13:57:44",
+      "timestamp": "2026-12-03 12:45:32",
       "trigger": "agent-edit",
       "areas": "Documentation/Config (`CHANGES.md`)",
       "summary": "Auto-synced after agent update to `CHANGES.md`."
     },
     {
-      "timestamp": "2026-11-28 13:57:36",
-      "trigger": "agent-edit",
-      "areas": "Documentation/Config (`SUPABASE_SETUP.md`)",
-      "summary": "Auto-synced after agent update to `SUPABASE_SETUP.md`."
+      "timestamp": "2026-12-03 03:30:59",
+      "trigger": "manual",
+      "areas": "Documentation Sync",
+      "summary": "Updated complete manuscript (Chapters 1–5 DOCX & PDF) with new features, IT expert evaluation iterative refinements, readable enlarged system figures, and verified PLMun logo border"
     },
     {
-      "timestamp": "2026-11-28 13:55:27",
+      "timestamp": "2026-12-03 03:17:44",
       "trigger": "agent-edit",
-      "areas": "Core Engine & Hub (`index.js`)",
-      "summary": "Auto-synced after agent update to `index.js`."
+      "areas": "Documentation/Config (`CHANGES.md`)",
+      "summary": "Auto-synced after agent update to `CHANGES.md`."
     },
     {
-      "timestamp": "2026-11-28 13:54:03",
-      "trigger": "agent-edit",
-      "areas": "Admin Console (`js/admin.js`)",
-      "summary": "Auto-synced after agent update to `js/admin.js`."
+      "timestamp": "2026-12-03 02:33:33",
+      "trigger": "manual",
+      "areas": "Documentation Sync",
+      "summary": "Aligned 3-tab Quests bar to full width, fixed player_runs JSON serialization & immediate DB sync, enforced strict 1st-year curriculum filtering excluding Discrete Math/Networking/out-of-year subtopics, and differentiated Skill Tree Year-Level Lock vs Skill-Set Pact Lock UI"
     },
     {
-      "timestamp": "2026-11-28 13:53:48",
+      "timestamp": "2026-12-03 02:22:36",
       "trigger": "agent-edit",
       "areas": "UI Shell & Styling (`index.html`)",
       "summary": "Auto-synced after agent update to `index.html`."
     },
     {
-      "timestamp": "2026-11-28 13:53:23",
+      "timestamp": "2026-12-03 02:22:21",
+      "trigger": "agent-edit",
+      "areas": "Core Engine & Hub (`index.js`)",
+      "summary": "Auto-synced after agent update to `index.js`."
+    },
+    {
+      "timestamp": "2026-12-03 02:21:57",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`index.html`)",
+      "summary": "Auto-synced after agent update to `index.html`."
+    },
+    {
+      "timestamp": "2026-12-03 02:19:52",
+      "trigger": "agent-edit",
+      "areas": "Core Engine & Hub (`index.js`)",
+      "summary": "Auto-synced after agent update to `index.js`."
+    },
+    {
+      "timestamp": "2026-12-03 02:19:29",
       "trigger": "agent-edit",
       "areas": "UI Shell & Styling (`css/styles.css`)",
       "summary": "Auto-synced after agent update to `css/styles.css`."
     },
     {
-      "timestamp": "2026-11-28 13:53:17",
+      "timestamp": "2026-12-03 02:18:43",
       "trigger": "agent-edit",
-      "areas": "Admin Console (`admin.html`)",
-      "summary": "Auto-synced after agent update to `admin.html`."
+      "areas": "Core Engine & Hub (`index.js`)",
+      "summary": "Auto-synced after agent update to `index.js`."
     },
     {
-      "timestamp": "2026-11-28 13:52:47",
-      "trigger": "agent-edit",
-      "areas": "Auth, Backend & SQL Schema (`serve-local.ps1`)",
-      "summary": "Auto-synced after agent update to `serve-local.ps1`."
-    },
-    {
-      "timestamp": "2026-11-28 13:52:44",
-      "trigger": "agent-edit",
-      "areas": "Auth, Backend & SQL Schema (`supabase/migration-security-questions.sql`)",
-      "summary": "Auto-synced after agent update to `supabase/migration-security-questions.sql`."
-    },
-    {
-      "timestamp": "2026-11-28 13:09:52",
-      "trigger": "manual",
-      "areas": "Documentation Sync",
-      "summary": "Revised Capstone Chapters 1-5 manuscripts to align with all live BYTEBOUND features (420Q/7 disciplines, Admin Console, password auth, Overclock Tree, Hit-Shields, Quests, 54 achievements)"
-    },
-    {
-      "timestamp": "2026-11-28 13:06:48",
-      "trigger": "agent-edit",
-      "areas": "Documentation/Config (`CHANGES.md`)",
-      "summary": "Auto-synced after agent update to `CHANGES.md`."
-    },
-    {
-      "timestamp": "2026-11-28 12:26:59",
-      "trigger": "manual",
-      "areas": "Documentation Sync",
-      "summary": "Integrated Chapter 1 preliminary needs assessment (N=49) and ISO/IEC 25010 Actual User evaluation (N=67) into capstone manuscripts"
-    },
-    {
-      "timestamp": "2026-11-28 12:26:17",
-      "trigger": "agent-edit",
-      "areas": "Documentation/Config (`CHANGES.md`)",
-      "summary": "Auto-synced after agent update to `CHANGES.md`."
-    },
-    {
-      "timestamp": "2026-11-28 01:39:49",
-      "trigger": "manual",
-      "areas": "Documentation Sync",
-      "summary": "Base Blood Hint cost on Max HP and require strictly more HP than cost"
-    },
-    {
-      "timestamp": "2026-11-28 01:39:35",
+      "timestamp": "2026-12-03 02:18:03",
       "trigger": "agent-edit",
       "areas": "Combat & Exclusive Skills (`js/combat.js`)",
       "summary": "Auto-synced after agent update to `js/combat.js`."
     },
     {
-      "timestamp": "2026-11-28 01:39:17",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`index.html`)",
-      "summary": "Auto-synced after agent update to `index.html`."
+      "timestamp": "2026-12-03 02:17:45",
+      "trigger": "build-questions",
+      "areas": "Curriculum Question Bank (`data/questions.json`, `js/data/questions.js`)",
+      "summary": "Rebuilt question bank (420 questions: Y1:50 Y2:182 Y3:156 Y4:32)."
     },
     {
-      "timestamp": "2026-11-28 01:39:14",
-      "trigger": "agent-edit",
-      "areas": "Combat & Exclusive Skills (`js/combat.js`)",
-      "summary": "Auto-synced after agent update to `js/combat.js`."
-    },
-    {
-      "timestamp": "2026-11-28 01:38:50",
-      "trigger": "agent-edit",
-      "areas": "UI Shell & Styling (`index.html`)",
-      "summary": "Auto-synced after agent update to `index.html`."
-    },
-    {
-      "timestamp": "2026-11-28 01:38:45",
-      "trigger": "agent-edit",
-      "areas": "Guided Tutorials (`js/tutorials.js`)",
-      "summary": "Auto-synced after agent update to `js/tutorials.js`."
-    },
-    {
-      "timestamp": "2026-11-28 01:38:38",
-      "trigger": "agent-edit",
-      "areas": "Combat & Exclusive Skills (`js/combat.js`)",
-      "summary": "Auto-synced after agent update to `js/combat.js`."
-    },
-    {
-      "timestamp": "2026-11-28 01:29:30",
-      "trigger": "manual",
-      "areas": "Documentation Sync",
-      "summary": "Move Overclock Mastery into dedicated Overclock Skill Tree page unlocked via maxed-route portal button"
-    },
-    {
-      "timestamp": "2026-11-28 01:29:15",
-      "trigger": "agent-edit",
-      "areas": "Documentation/Config (`CHANGES.md`)",
-      "summary": "Auto-synced after agent update to `CHANGES.md`."
-    },
-    {
-      "timestamp": "2026-11-28 01:28:14",
+      "timestamp": "2026-12-03 02:17:16",
       "trigger": "agent-edit",
       "areas": "UI Shell & Styling (`css/styles.css`)",
       "summary": "Auto-synced after agent update to `css/styles.css`."
     },
     {
-      "timestamp": "2026-11-28 01:25:29",
+      "timestamp": "2026-12-03 02:00:55",
+      "trigger": "manual",
+      "areas": "Documentation Sync",
+      "summary": "Remove Supply Crates tab from Quests panel and revamp Supply Crate card draft UI"
+    },
+    {
+      "timestamp": "2026-12-03 01:58:07",
+      "trigger": "agent-edit",
+      "areas": "Documentation/Config (`js/quests.js`)",
+      "summary": "Auto-synced after agent update to `js/quests.js`."
+    },
+    {
+      "timestamp": "2026-12-03 01:57:45",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`index.html`)",
+      "summary": "Auto-synced after agent update to `index.html`."
+    },
+    {
+      "timestamp": "2026-12-03 01:57:40",
+      "trigger": "agent-edit",
+      "areas": "Documentation/Config (`js/quests.js`)",
+      "summary": "Auto-synced after agent update to `js/quests.js`."
+    },
+    {
+      "timestamp": "2026-12-03 01:57:21",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`index.html`)",
+      "summary": "Auto-synced after agent update to `index.html`."
+    },
+    {
+      "timestamp": "2026-12-03 01:57:14",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`css/styles.css`)",
+      "summary": "Auto-synced after agent update to `css/styles.css`."
+    },
+    {
+      "timestamp": "2026-12-03 01:57:09",
+      "trigger": "agent-edit",
+      "areas": "Documentation/Config (`js/quests.js`)",
+      "summary": "Auto-synced after agent update to `js/quests.js`."
+    },
+    {
+      "timestamp": "2026-12-03 01:43:51",
+      "trigger": "manual",
+      "areas": "Documentation Sync",
+      "summary": "Clean up Player Profile Icons, Frames, and Titles panel CSS and add 5 new open-gap pixel frames (15 total)"
+    },
+    {
+      "timestamp": "2026-12-03 01:41:10",
+      "trigger": "agent-edit",
+      "areas": "Documentation/Config (`js/icons.js`)",
+      "summary": "Auto-synced after agent update to `js/icons.js`."
+    },
+    {
+      "timestamp": "2026-12-03 01:40:18",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`index.html`)",
+      "summary": "Auto-synced after agent update to `index.html`."
+    },
+    {
+      "timestamp": "2026-12-03 01:40:12",
+      "trigger": "agent-edit",
+      "areas": "Documentation/Config (`js/icons.js`)",
+      "summary": "Auto-synced after agent update to `js/icons.js`."
+    },
+    {
+      "timestamp": "2026-12-03 01:39:51",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`index.html`)",
+      "summary": "Auto-synced after agent update to `index.html`."
+    },
+    {
+      "timestamp": "2026-12-03 01:39:41",
+      "trigger": "agent-edit",
+      "areas": "Documentation/Config (`js/icons.js`)",
+      "summary": "Auto-synced after agent update to `js/icons.js`."
+    },
+    {
+      "timestamp": "2026-12-03 01:38:15",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`css/styles.css`)",
+      "summary": "Auto-synced after agent update to `css/styles.css`."
+    },
+    {
+      "timestamp": "2026-12-03 01:32:26",
+      "trigger": "manual",
+      "areas": "UI Shell & Styling (`css/styles.css`)",
+      "summary": "Style Player Profile Equip, Unequip, and Done buttons to match Bytebound pixel theme"
+    },
+    {
+      "timestamp": "2026-12-03 01:30:19",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`css/styles.css`)",
+      "summary": "Auto-synced after agent update to `css/styles.css`."
+    },
+    {
+      "timestamp": "2026-12-03 01:29:54",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`index.html`)",
+      "summary": "Auto-synced after agent update to `index.html`."
+    },
+    {
+      "timestamp": "2026-12-03 01:29:49",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`css/styles.css`)",
+      "summary": "Auto-synced after agent update to `css/styles.css`."
+    },
+    {
+      "timestamp": "2026-12-03 01:23:59",
+      "trigger": "manual",
+      "areas": "Documentation Sync",
+      "summary": "Revamp Rank Panel to Bytebound pixel theme and fix proportional icon frame alignment and truncated CSS"
+    },
+    {
+      "timestamp": "2026-12-03 01:21:59",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`css/styles.css`)",
+      "summary": "Auto-synced after agent update to `css/styles.css`."
+    },
+    {
+      "timestamp": "2026-12-03 01:18:19",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`index.html`)",
+      "summary": "Auto-synced after agent update to `index.html`."
+    },
+    {
+      "timestamp": "2026-12-03 01:16:53",
+      "trigger": "agent-edit",
+      "areas": "Documentation Sync",
+      "summary": "Auto-synced after agent update to `index.html`."
+    },
+    {
+      "timestamp": "2026-12-03 01:16:44",
+      "trigger": "agent-edit",
+      "areas": "UI Shell & Styling (`css/styles.css`)",
+      "summary": "Auto-synced after agent update to `css/styles.css`."
+    },
+    {
+      "timestamp": "2026-12-03 01:16:37",
+      "trigger": "agent-edit",
+      "areas": "Documentation/Config (`js/icons.js`)",
+      "summary": "Auto-synced after agent update to `js/icons.js`."
+    },
+    {
+      "timestamp": "2026-12-03 00:34:06",
+      "trigger": "manual",
+      "areas": "UI Shell & Styling, Documentation/Config (`css/styles.css`, `js/icons.js`)",
+      "summary": "Refined border-framed avatar sizing and leaderboard tier spacing"
+    },
+    {
+      "timestamp": "2026-12-03 00:32:49",
+      "trigger": "manual",
+      "areas": "UI Shell & Styling, Core Engine & Hub, Documentation/Config (`css/styles.css`, `index.html`, `index.js`, `js/icons.js`)",
+      "summary": "Fixed leaderboard avatar framing and rank badge presentation"
+    },
+    {
+      "timestamp": "2026-12-03 00:24:10",
+      "trigger": "manual",
+      "areas": "UI Shell & Styling, Documentation/Config (`css/styles.css`, `index.html`, `js/icons.js`)",
+      "summary": "Fixed equipped avatar frame positioning and leaderboard frame sizing"
+    },
+    {
+      "timestamp": "2026-12-03 00:18:40",
+      "trigger": "manual",
+      "areas": "UI Shell & Styling, Documentation/Config (`css/styles.css`, `index.html`, `js/rank.js`)",
+      "summary": "Fixed rank spotlight hover color bleed and neutralized unfilled progress tracks"
+    },
+    {
+      "timestamp": "2026-12-03 00:13:24",
+      "trigger": "manual",
+      "areas": "UI Shell & Styling, Documentation/Config (`css/styles.css`, `index.html`, `js/rank.js`)",
+      "summary": "Restored rank ladder modal styling, horizontal tier track, and rank-specific hover/selection glow"
+    },
+    {
+      "timestamp": "2026-12-02 23:45:34",
+      "trigger": "manual",
+      "areas": "UI Shell & Styling (`css/styles.css`)",
+      "summary": "Enforce year-level major topic/SP locks, add persistent player_runs DB sync, and hide crate HUD button after all crates open"
+    },
+    {
+      "timestamp": "2026-12-02 23:33:01",
       "trigger": "agent-edit",
       "areas": "Core Engine & Hub (`index.js`)",
       "summary": "Auto-synced after agent update to `index.js`."
     },
     {
-      "timestamp": "2026-11-28 01:25:06",
+      "timestamp": "2026-12-02 23:32:49",
+      "trigger": "agent-edit",
+      "areas": "Auth, Backend & SQL Schema (`supabase/schema.sql`)",
+      "summary": "Auto-synced after agent update to `supabase/schema.sql`."
+    },
+    {
+      "timestamp": "2026-12-02 23:32:35",
+      "trigger": "agent-edit",
+      "areas": "Core Engine & Hub (`index.js`)",
+      "summary": "Auto-synced after agent update to `index.js`."
+    },
+    {
+      "timestamp": "2026-12-02 23:32:20",
       "trigger": "agent-edit",
       "areas": "UI Shell & Styling (`index.html`)",
       "summary": "Auto-synced after agent update to `index.html`."
+    },
+    {
+      "timestamp": "2026-12-02 23:32:15",
+      "trigger": "agent-edit",
+      "areas": "Core Engine & Hub (`index.js`)",
+      "summary": "Auto-synced after agent update to `index.js`."
     }
   ]
 }

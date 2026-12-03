@@ -47,7 +47,7 @@
     constructor() {
       this.clientId = getSessionClientId();
       this.handlers = new Map();
-      this.localProfile = { username: 'Player', avatar: 'cpu', status: 'Available', roomCode: null };
+      this.localProfile = { username: 'Player', avatar: 'cpu', frameId: '', titleId: '', rankId: 'newbie', status: 'Available', roomCode: null };
       this.activeRoomSnapshot = null;
 
       this.connected = false;
@@ -630,6 +630,9 @@
           clientId: cid,
           username: meta.username || 'Player',
           avatar: meta.avatar || 'cpu',
+          frameId: meta.frameId || '',
+          titleId: meta.titleId || '',
+          rankId: meta.rankId || '',
           status: meta.status || 'Available',
           roomCode: meta.roomCode || null,
           receivedAt: Date.now(),
@@ -849,7 +852,9 @@
         hostClientId: row.host_client_id,
         hostName: row.host_name,
         hostAvatar: row.host_avatar || 'gold',
+        hostFrameId: row.room_state?.host?.frameId || '',
         hostTitleId: row.room_state?.host?.titleId || '',
+        hostRankId: row.room_state?.host?.rankId || '',
         arenaId: row.settings?.arenaId || 'arena',
         arenaName: row.settings?.arenaName || 'Cyber Arena',
         category: row.settings?.category || 'ALL',
@@ -983,6 +988,9 @@
               hostClientId: this.clientId,
               hostName: this.localProfile.username,
               hostAvatar: this.localProfile.avatar,
+              hostFrameId: this.localProfile.frameId || '',
+              hostTitleId: this.localProfile.titleId || '',
+              hostRankId: this.localProfile.rankId || '',
               arenaId: this.activeRoomSnapshot.arenaId,
               arenaName: this.activeRoomSnapshot.arenaName,
               category: this.activeRoomSnapshot.category,
@@ -997,7 +1005,9 @@
         clientId: this.clientId,
         username: this.localProfile.username,
         avatar: this.localProfile.avatar,
+        frameId: this.localProfile.frameId || '',
         titleId: this.localProfile.titleId || '',
+        rankId: this.localProfile.rankId || '',
         status: this.localProfile.status,
         roomCode: this.localProfile.roomCode || null,
         hostingPublicRoom: hostingPublic,
@@ -1075,6 +1085,9 @@
         clientId: this.clientId,
         username: this.localProfile.username,
         avatar: this.localProfile.avatar,
+        frameId: this.localProfile.frameId || '',
+        titleId: this.localProfile.titleId || '',
+        rankId: this.localProfile.rankId || '',
         status: this.localProfile.status,
         roomCode: this.localProfile.roomCode || null,
         isSelf: true,
@@ -1127,8 +1140,8 @@
       const players = [...byName.values()];
       const publicRooms = [...publicRoomMap.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const stateKey = JSON.stringify({
-        players: players.map((p) => [p.clientId, p.username, p.avatar, p.status, p.roomCode || null, p.isSelf]),
-        rooms: publicRooms.map((r) => [r.code, r.hostName, r.hostAvatar, r.arenaId, r.category, r.yearLevel || 4, r.status, r.playerCount]),
+        players: players.map((p) => [p.clientId, p.username, p.avatar, p.frameId || '', p.titleId || '', p.rankId || '', p.status, p.roomCode || null, p.isSelf]),
+        rooms: publicRooms.map((r) => [r.code, r.hostName, r.hostAvatar, r.hostFrameId || '', r.hostTitleId || '', r.hostRankId || '', r.arenaId, r.category, r.yearLevel || 4, r.status, r.playerCount]),
       });
       if (!force && stateKey === this.lastEmittedStateKey) return;
       this.lastEmittedStateKey = stateKey;
@@ -1186,6 +1199,9 @@
           yearLevel: room.yearLevel || 4,
           username: room.host.username,
           avatar: room.host.avatar,
+          frameId: room.host.frameId || '',
+          titleId: room.host.titleId || '',
+          rankId: room.host.rankId || '',
         });
         if (res && !res.ok) return res;
       }
@@ -1202,6 +1218,9 @@
             hostClientId: room.host.clientId,
             hostName: room.host.username,
             hostAvatar: room.host.avatar,
+            hostFrameId: room.host.frameId || '',
+            hostTitleId: room.host.titleId || '',
+            hostRankId: room.host.rankId || '',
             arenaId: room.arenaId,
             arenaName: room.arenaName,
             category: room.category,
@@ -1242,6 +1261,9 @@
               hostClientId: room.host.clientId,
               hostName: room.host.username,
               hostAvatar: room.host.avatar,
+              hostFrameId: room.host.frameId || '',
+              hostTitleId: room.host.titleId || '',
+              hostRankId: room.host.rankId || '',
               arenaId: room.arenaId,
               arenaName: room.arenaName,
               category: room.category,

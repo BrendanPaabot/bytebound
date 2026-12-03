@@ -359,6 +359,9 @@
               clientId: payload.clientId,
               username: payload.username || 'Challenger',
               avatar: payload.avatar || 'emerald',
+              frameId: payload.frameId || '',
+              titleId: payload.titleId || '',
+              rankId: payload.rankId || '',
               ready: false,
               connected: true,
             };
@@ -436,6 +439,9 @@
       await this.network.connect({
         username: profile.username,
         avatar: profile.avatar,
+        frameId: profile.frameId ?? '',
+        titleId: profile.titleId || '',
+        rankId: profile.rankId || 'newbie',
         status: this.currentRoom ? (this.currentRoom.status === 'in_match' ? 'In Match' : 'In Lobby') : 'Available',
         roomCode: this.currentRoom?.code || null,
       });
@@ -473,7 +479,9 @@
           clientId: this.network.clientId,
           username: this.network.localProfile.username,
           avatar: this.network.localProfile.avatar,
+          frameId: this.network.localProfile.frameId || '',
           titleId: this.network.localProfile.titleId || '',
+          rankId: this.network.localProfile.rankId || 'newbie',
           ready: false,
           connected: true,
         },
@@ -518,7 +526,9 @@
         const res = await this.network.joinRoom(code, {
           username: this.network.localProfile.username,
           avatar: this.network.localProfile.avatar,
+          frameId: this.network.localProfile.frameId || '',
           titleId: this.network.localProfile.titleId || '',
+          rankId: this.network.localProfile.rankId || 'newbie',
         });
         if (!res.ok) {
           return res;
@@ -683,6 +693,9 @@
         hostClientId: this.network.clientId,
         hostName: this.network.localProfile.username,
         hostAvatar: this.network.localProfile.avatar,
+        hostFrameId: this.network.localProfile.frameId || '',
+        hostTitleId: this.network.localProfile.titleId || '',
+        hostRankId: this.network.localProfile.rankId || '',
         arenaName: room.arenaName,
         category: room.category,
         yearLevel: normalizeRoomYear(room.yearLevel, 4),
